@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="bs">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>Nur • Takmičenje u učenju Kur’ana</title>
+  <link rel="stylesheet" href="style.css" />
+  <script defer src="app.js"></script>
+  <header>
+    <strong
+      ><svg
+        width="37"
+        height="37"
+        viewBox="0 0 40 40"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <path
+          d="M20 33Q14 27 3 27V10Q14 10 20 16Q26 10 37 10V27Q26 27 20 33V16"
+        />
+        <path
+          stroke="#b48130"
+          d="M1 31Q12 30 20 36Q28 30 39 31M20 1V10M15 5L17 9M25 5L23 9"
+        />
+      </svg>
+      Nur</strong
+    ><button id="rules">ⓘ　Pravila</button>
+  </header>
+  <main>
+    <section class="hero">
+      <small>✦　15. – 29. DECEMBRA 2026.</small>
+      <h1>Takmičenje u<br />učenju Kur’ana</h1>
+      <div id="status">Učitavanje…</div>
+    </section>
+    <p id="error" role="alert"></p>
+    <section class="card" id="account" hidden>
+      <form id="join">
+        <h2>Pridruži se takmičenju</h2>
+        <div class="fields">
+          <label
+            >Tvoje ime<input
+              required
+              maxlength="40"
+              name="person"
+              placeholder="Upiši svoje ime"
+              autocomplete="given-name"
+          /></label>
+          <fieldset>
+            <legend>Uzrast</legend>
+            <div class="options">
+              <label
+                ><input required type="radio" name="age" value="young" />manje
+                od 12 godina</label
+              ><label
+                ><input type="radio" name="age" value="older" />12 i više
+                godina</label
+              >
+            </div>
+          </fieldset>
+          <button>Pridruži se　→</button>
+        </div>
+      </form>
+      <div id="member" hidden>
+        <h2 id="welcome"></h2>
+        <p id="stats"></p>
+        <form id="add">
+          <label
+            >Broj pročitanih stranica<input
+              name="pages"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="604"
+              placeholder="1 – 604"
+              required /></label
+          ><button>＋ Dodaj stranice</button>
+        </form>
+        <button id="undo">Poništi posljednji današnji unos</button>
+      </div>
+    </section>
+    <div class="heading">
+      <h2 id="title">Rang-lista</h2>
+      <small id="count"></small>
+    </div>
+    <p id="today" hidden></p>
+    <section class="card board">
+      <div class="row">
+        <span>Učesnik</span><span>Danas</span><span>Ukupno</span
+        ><span>Pobjede</span>
+      </div>
+      <div id="rows"></div>
+    </section>
+    <h2>Titule</h2>
+    <div id="awards"></div>
+    <footer>✦　Vrijeme u Beču　·　Osvježavanje svakih 30 s　✦</footer>
+  </main>
+  <dialog>
+    <h2>Pravila takmičenja</h2>
+    <p>
+      Od 15. do 29. decembra 2026. po vremenu u Beču upiši od 1 do 604 stranice
+      po unosu. Možeš unositi više puta dnevno i poništiti posljednji unos istog
+      dana.
+    </p>
+    <p>
+      U ponoć svi s najvećim dnevnim zbirom dobijaju po jednu pobjedu. Dan bez
+      unosa nema pobjednika. Titule se mogu dijeliti.
+    </p>
+    <p>
+      Svi s linkom vide ime i rezultate. Koristi nadimak ako želiš. Prijava
+      ostaje u ovom pregledniku. Ako obrišeš podatke, gubiš pristup.
+    </p>
+    <form method="dialog"><button>Zatvori</button></form>
+  </dialog>
+  <div id="message" role="status"></div>
+</html>
