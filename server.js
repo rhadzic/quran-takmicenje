@@ -1,15 +1,55 @@
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import pg from "pg";
-import { randomBytes, createHash } from "node:crypto";
+import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 import { clock, standings } from "./competition.js";
 import { pathToFileURL } from "node:url";
 
 const hash = (s) => createHash("sha256").update(s).digest("hex");
+const newToken = () => randomBytes(32).toString("hex");
+const derive = promisify(scrypt);
+
+function credentials(body) {
+  const username =
+    typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
+  const password = typeof body?.password === "string" ? body.password : "";
+  let error;
+  if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username))
+    error =
+      "Korisničko ime mora imati 3–32 znaka. Počni slovom ili brojem i koristi samo a–z, 0–9, tačku, crticu ili donju crtu.";
+  else if (password.length < 8 || password.length > 128)
+    error = "Lozinka mora imati od 8 do 128 znakova.";
+  else if (password.trim().toLowerCase() === username)
+    error = "Lozinka ne smije biti ista kao korisničko ime.";
+  return { username, password, error };
+}
+
+async function hashPassword(password) {
+  const salt = randomBytes(16);
+  const key = await derive(password, salt, 64);
+  return `scrypt:${salt.toString("hex")}:${key.toString("hex")}`;
+}
+
+async function verifyPassword(password, stored) {
+  const parts = /^scrypt:([a-f0-9]{32}):([a-f0-9]{128})$/.exec(stored);
+  // I za nepoznato korisničko ime uradi isti scrypt i poređenje.
+  const salt = parts ? Buffer.from(parts[1], "hex") : Buffer.alloc(16);
+  const expected = parts ? Buffer.from(parts[2], "hex") : Buffer.alloc(64);
+  const key = await derive(password, salt, expected.length);
+  return timingSafeEqual(key, expected) && !!parts;
+}
+
 export async function createApp(db, now = () => new Date()) {
   await db.query(`CREATE TABLE IF NOT EXISTS qt_people(
  id serial primary key,name text not null,name_key text unique not null,
  child boolean not null,secret text unique not null)`);
+  await db.query(`ALTER TABLE qt_people
+    ADD COLUMN IF NOT EXISTS username_key text unique,
+    ADD COLUMN IF NOT EXISTS password_hash text`);
+  await db.query(`CREATE TABLE IF NOT EXISTS qt_sessions(
+    id serial primary key, person integer not null references qt_people on delete cascade,
+    token_hash text unique not null, created_at timestamptz not null default now())`);
   await db.query(`CREATE TABLE IF NOT EXISTS qt_entries(
  id serial primary key,person integer not null references qt_people,
  day integer not null check(day between 0 and 14),
@@ -27,7 +67,7 @@ export async function createApp(db, now = () => new Date()) {
   });
   app.use(
     express.static(new URL("./public/", import.meta.url).pathname),
-    express.json({ limit: "2kb" }),
+    express.json({ limit: "4kb" }),
   );
   app.get("/health", async (req, res) => {
     await db.query("SELECT 1");
@@ -37,6 +77,11 @@ export async function createApp(db, now = () => new Date()) {
     windowMs: 60000,
     limit: 60,
     message: { error: "Previše zahtjeva. Pokušaj za minutu." },
+  };
+  const loginLimit = {
+    windowMs: 15 * 60 * 1000,
+    limit: 15,
+    message: { error: "Previše pokušaja. Pokušaj ponovo za 15 minuta." },
   };
   app.post("/api/join", rateLimit(limit), async (req, res) => {
     if (clock(now()).phase === "after")
@@ -56,29 +101,88 @@ export async function createApp(db, now = () => new Date()) {
           error:
             "Unesi ime koje počinje slovom (do 40 znakova) i odaberi uzrast.",
         });
-    const token = randomBytes(32).toString("hex");
-    const result = await db.query(
-      "INSERT INTO qt_people(name,name_key,child,secret) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id",
-      [clean, clean.toLowerCase(), child, hash(token)],
+    const { username, password, error } = credentials(req.body);
+    if (error) return res.status(400).json({ error });
+    const token = newToken();
+    await db.query(
+      `WITH joined AS (
+        INSERT INTO qt_people(name,name_key,child,secret,username_key,password_hash)
+        VALUES($1,$2,$3,$4,$5,$6) RETURNING id
+      )
+      INSERT INTO qt_sessions(person,token_hash) SELECT id,$7 FROM joined`,
+      [
+        clean,
+        clean.toLowerCase(),
+        child,
+        hash(newToken()),
+        username,
+        await hashPassword(password),
+        hash(token),
+      ],
     );
-    if (!result.rows.length)
+    res.json({ token });
+  });
+  app.post("/api/login", rateLimit(loginLimit), async (req, res) => {
+    const { username, password, error } = credentials(req.body);
+    const { rows } = await db.query(
+      "SELECT id,password_hash FROM qt_people WHERE username_key=$1",
+      [error ? null : username],
+    );
+    const person = rows[0];
+    if (!(await verifyPassword(password, person?.password_hash)))
       return res
-        .status(409)
-        .json({ error: "Ime je zauzeto. Dodaj inicijal prezimena." });
+        .status(401)
+        .json({ error: "Pogrešno korisničko ime ili lozinka." });
+    const token = newToken();
+    await db.query("INSERT INTO qt_sessions(person,token_hash) VALUES($1,$2)", [
+      person.id,
+      hash(token),
+    ]);
     res.json({ token });
   });
   app.use("/api", async (req, res, next) => {
     const auth = req.get("Authorization");
-    if (auth) {
-      req.person = (
-        await db.query("SELECT id,name,child FROM qt_people WHERE secret=$1", [
-          hash(auth.slice(7)),
-        ])
-      ).rows[0];
-      if (!req.person || !auth.startsWith("Bearer "))
-        return res.status(401).json({ error: "Prijava nije važeća." });
-    }
+    if (!auth) return next();
+    if (!auth.startsWith("Bearer "))
+      return res.status(401).json({ error: "Prijava nije važeća." });
+    req.tokenHash = hash(auth.slice(7));
+    const { rows } = await db.query(
+      `SELECT id,name,child,username_key,password_hash FROM qt_people
+       WHERE id=(SELECT person FROM qt_sessions WHERE token_hash=$1) OR secret=$1`,
+      [req.tokenHash],
+    );
+    const row = rows[0];
+    if (!row) return res.status(401).json({ error: "Prijava nije važeća." });
+    req.person = {
+      id: row.id,
+      name: row.name,
+      child: row.child,
+      hasLogin: Boolean(row.password_hash),
+      username: row.username_key || null,
+    };
     next();
+  });
+  app.post("/api/credentials", rateLimit(loginLimit), async (req, res) => {
+    if (!req.person) return res.status(401).json({ error: "Prvo se pridruži." });
+    const alreadySet = { error: "Prijava je već postavljena." };
+    if (req.person.hasLogin) return res.status(409).json(alreadySet);
+    const { username, password, error } = credentials(req.body);
+    if (error) return res.status(400).json({ error });
+    const { rows } = await db.query(
+      `UPDATE qt_people SET username_key=$1,password_hash=$2
+       WHERE id=$3 AND password_hash IS NULL RETURNING id`,
+      [username, await hashPassword(password), req.person.id],
+    );
+    if (!rows.length) return res.status(409).json(alreadySet);
+    res.json({ ok: true, hasLogin: true, username });
+  });
+  app.post("/api/logout", rateLimit(limit), async (req, res) => {
+    if (req.person)
+      await db.query("DELETE FROM qt_sessions WHERE token_hash=$1 AND person=$2", [
+        req.tokenHash,
+        req.person.id,
+      ]);
+    res.json({ ok: true });
   });
   app.get("/api/state", async (req, res) => {
     const time = clock(now());
@@ -136,6 +240,14 @@ export async function createApp(db, now = () => new Date()) {
     res.json({ ok: true });
   });
   app.use((err, req, res, next) => {
+    if (err.code === "23505") {
+      if (err.constraint === "qt_people_name_key_key")
+        return res.status(409).json({
+          error: "Ime je zauzeto. Dodaj inicijal prezimena.",
+        });
+      if (err.constraint === "qt_people_username_key_key")
+        return res.status(409).json({ error: "Korisničko ime je zauzeto." });
+    }
     if (!err.status) console.error(err.code);
     res
       .status(err.status || 503)

@@ -36,17 +36,20 @@
     </section>
     <p id="error" role="alert"></p>
     <section class="card" id="account" hidden>
-      <form id="join">
-        <h2>Pridruži se takmičenju</h2>
-        <div class="fields">
-          <label
-            >Tvoje ime<input
-              required
-              maxlength="40"
-              name="person"
-              placeholder="Upiši svoje ime"
-              autocomplete="given-name"
-          /></label>
+      <div id="guest">
+        <div id="choices" role="group" aria-label="Pristup takmičenju">
+          <button id="showJoin" aria-controls="join" aria-pressed="true">
+            Novi učesnik
+          </button>
+          <button id="showLogin" aria-controls="login" aria-pressed="false">
+            Prijava
+          </button>
+        </div>
+        <form id="join" method="post" class="fields">
+          <label>Ime
+            <input required maxlength="40" name="person"
+              placeholder="Upiši svoje ime" autocomplete="given-name" />
+          </label>
           <fieldset>
             <legend>Uzrast</legend>
             <div class="options">
@@ -59,9 +62,31 @@
               >
             </div>
           </fieldset>
+          <label>Korisničko ime
+            <input required name="username" autocomplete="username"
+              autocapitalize="none" spellcheck="false" />
+          </label>
+          <div>
+            <label>Lozinka
+              <input required type="password" name="password" autocomplete="new-password"
+                minlength="8" maxlength="128" aria-describedby="joinHint" />
+            </label>
+            <span class="hint" id="joinHint">Min. 8 znakova, ne smije biti ista kao korisničko ime.</span>
+          </div>
           <button>Pridruži se　→</button>
-        </div>
-      </form>
+        </form>
+        <h2 id="loginTitle" hidden>Prijava</h2>
+        <form id="login" method="post" class="fields" hidden>
+          <label>Korisničko ime
+            <input required name="username" autocomplete="username"
+              autocapitalize="none" spellcheck="false" />
+          </label>
+          <label>Lozinka
+            <input required type="password" name="password" autocomplete="current-password" />
+          </label>
+          <button>Prijavi se　→</button>
+        </form>
+      </div>
       <div id="member" hidden>
         <h2 id="welcome"></h2>
         <p id="stats"></p>
@@ -78,6 +103,28 @@
           ><button>＋ Dodaj stranice</button>
         </form>
         <button id="undo">Poništi posljednji današnji unos</button>
+        <section id="linkProfile" hidden>
+          <h2>Prijava s drugog uređaja</h2>
+          <p>Odaberi korisničko ime i lozinku za ovaj profil. Svi tvoji unosi ostaju sačuvani.</p>
+          <form id="credentials" method="post" class="fields">
+            <label>Korisničko ime
+              <input required name="username" autocomplete="username"
+                autocapitalize="none" spellcheck="false" />
+            </label>
+            <div>
+              <label>Lozinka
+                <input required type="password" name="password" autocomplete="new-password"
+                  minlength="8" maxlength="128" aria-describedby="linkHint" />
+              </label>
+              <span class="hint" id="linkHint">Min. 8 znakova, ne smije biti ista kao korisničko ime.</span>
+            </div>
+            <button>Sačuvaj prijavu</button>
+          </form>
+        </section>
+        <div id="session" hidden>
+          <span id="username"></span>
+          <button id="logout">Odjava</button>
+        </div>
       </div>
     </section>
     <div class="heading">
@@ -108,8 +155,9 @@
       unosa nema pobjednika. Titule se mogu dijeliti.
     </p>
     <p>
-      Svi s linkom vide ime i rezultate. Koristi nadimak ako želiš. Prijava
-      ostaje u ovom pregledniku. Ako obrišeš podatke, gubiš pristup.
+      Svi s linkom vide ime i rezultate. Koristi nadimak ako želiš. Na drugom
+      uređaju prijavi se korisničkim imenom i lozinkom. Ako ih još nemaš,
+      postavi ih na svom profilu prije brisanja podataka preglednika.
     </p>
     <form method="dialog"><button>Zatvori</button></form>
   </dialog>

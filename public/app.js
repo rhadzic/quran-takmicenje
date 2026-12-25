@@ -6,6 +6,7 @@ const node = (tag, text, cls = "") => {
   return n;
 };
 let state,
+  displayedToken,
   offset,
   serial = 0,
   busy = false,
@@ -14,18 +15,31 @@ let state,
 $("rules").onclick = () => document.querySelector("dialog").showModal();
 async function api(path, method = "GET", body) {
   const headers = { "Content-Type": "application/json" };
-  if (localStorage.nurToken)
-    headers.Authorization = "Bearer " + localStorage.nurToken;
+  const token =
+    path === "login" || path === "join" ? null : localStorage.nurToken;
+  if (token) headers.Authorization = "Bearer " + token;
   const res = await fetch("/api/" + path, {
     method,
     headers,
     body: JSON.stringify(body),
   });
-  if (res.status === 401) localStorage.removeItem("nurToken");
+  if (res.status === 401 && token && token === localStorage.nurToken) {
+    localStorage.removeItem("nurToken");
+    if (path === "state") return api("state");
+  }
   const data = await res.json();
   if (!res.ok) throw Error(data.error);
   return data;
 }
+function chooseLogin(login) {
+  $("join").hidden = login;
+  $("login").hidden = !login;
+  $("showJoin").setAttribute("aria-pressed", String(!login));
+  $("showLogin").setAttribute("aria-pressed", String(login));
+  $("error").textContent = "";
+}
+$("showJoin").onclick = () => chooseLogin(false);
+$("showLogin").onclick = () => chooseLogin(true);
 function tick() {
   if (state?.phase !== "before") return;
   const seconds = Math.max(
@@ -43,6 +57,8 @@ function tick() {
   if (!seconds && !busy && !$("error").textContent) refresh();
 }
 function render(s) {
+  if (state?.me?.id !== s.me?.id || state?.me?.hasLogin !== s.me?.hasLogin)
+    document.querySelectorAll("#account form").forEach((form) => form.reset());
   state = s;
   offset = s.now - Date.now();
   const active = s.phase === "active",
@@ -51,17 +67,25 @@ function render(s) {
     ? "Takmičenje je završeno"
     : "Dan " + (s.day + 1) + " od 15";
   tick();
-  $("account").hidden = final;
-  $("join").hidden = !!s.me;
+  $("account").hidden = false;
+  $("guest").hidden = !!s.me;
+  $("choices").hidden = final;
+  $("loginTitle").hidden = !final;
+  if (final) chooseLogin(true);
   $("member").hidden = !s.me;
   if (s.me) {
     const p = s.players.find((p) => p.id === s.me.id);
     $("welcome").textContent = "Selam, " + p.name + "!";
-    $("stats").textContent = active
-      ? "Danas: " + p.today + "　·　Ukupno: " + p.total
-      : "Prijava je sačuvana. Unos počinje 15. decembra.";
+    $("stats").textContent = final
+      ? "Ukupno: " + p.total + "　·　Pobjede: " + p.wins
+      : active
+        ? "Danas: " + p.today + "　·　Ukupno: " + p.total
+        : "Prijava je sačuvana. Unos počinje 15. decembra.";
     $("add").hidden = !active;
     $("undo").hidden = !s.last;
+    $("linkProfile").hidden = s.me.hasLogin;
+    $("session").hidden = !s.me.hasLogin;
+    $("username").textContent = s.me.hasLogin ? "Prijava: " + s.me.username : "";
   }
   $("title").textContent = final ? "Konačni rezultati" : "Rang-lista";
   $("count").textContent = "Učesnici: " + s.players.length;
@@ -161,9 +185,11 @@ function report(e) {
 }
 async function refresh() {
   const request = ++serial;
+  const token = localStorage.nurToken;
   try {
     const s = await api("state");
     if (request === serial) {
+      displayedToken = s.me ? token : undefined;
       render(s);
       $("error").textContent = "";
     }
@@ -173,6 +199,8 @@ async function refresh() {
 }
 async function submit(action) {
   if (busy) return;
+  // U drugoj kartici je možda već otvoren drugi profil.
+  if (displayedToken !== localStorage.nurToken) return refresh();
   busy = true;
   serial++;
   document
@@ -182,7 +210,9 @@ async function submit(action) {
     await action();
     await refresh();
   } catch (e) {
+    if (state?.me && !localStorage.nurToken) await refresh();
     report(e);
+    $("error").scrollIntoView({ block: "nearest" });
   } finally {
     busy = false;
     document
@@ -190,32 +220,51 @@ async function submit(action) {
       .forEach((b) => (b.disabled = false));
   }
 }
-$("join").onsubmit = (e) => {
-  e.preventDefault();
-  const form = new FormData(e.target);
+for (const path of ["join", "login", "credentials"]) {
+  $(path).onsubmit = (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const data = {
+      username: form.get("username"),
+      password: form.get("password"),
+    };
+    if (path === "join") {
+      data.name = form.get("person");
+      data.child = form.get("age") === "young";
+    }
+    submit(async () => {
+      const { token } = await api(path, "POST", data);
+      if (token) localStorage.nurToken = token;
+      e.target.reset();
+    });
+  };
+}
+$("logout").onclick = () =>
   submit(async () => {
-    localStorage.nurToken = (
-      await api("join", "POST", {
-        name: form.get("person"),
-        child: form.get("age") === "young",
-      })
-    ).token;
+    const token = localStorage.nurToken;
+    await api("logout", "POST");
+    if (token === localStorage.nurToken) localStorage.removeItem("nurToken");
+    chooseLogin(true);
   });
-};
 $("add").onsubmit = (e) => {
   e.preventDefault();
   submit(async () => {
+    const person = state.me;
     await api("entries", "POST", {
       pages: Number(new FormData(e.target).get("pages")),
     });
+    if (state.me?.id !== person.id) return;
     e.target.reset();
-    celebrate(state.me.child);
+    celebrate(person.child);
   });
 };
 $("undo").onclick = () => {
   if (confirm("Poništiti posljednji današnji unos?"))
     submit(() => api("entries", "DELETE", { id: state.last }));
 };
+window.addEventListener("storage", (e) => {
+  if (e.key === "nurToken" || e.key === null) refresh();
+});
 refresh();
 setInterval(tick, 1000);
 setInterval(() => {

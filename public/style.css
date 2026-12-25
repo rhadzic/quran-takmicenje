@@ -13,7 +13,7 @@ body {
 header,
 strong,
 .heading,
-.fields,
+#session,
 .options,
 #add {
   display: flex;
@@ -57,13 +57,15 @@ button:disabled {
   opacity: 0.6;
 }
 #rules,
+#logout,
 #undo {
   background: transparent;
   color: inherit;
   width: auto;
   font-size: 14px;
 }
-#undo {
+#undo,
+#logout {
   text-decoration: underline;
   padding-left: 0;
 }
@@ -123,11 +125,51 @@ dialog {
 dialog::backdrop {
   background: #042d29aa;
 }
-.fields {
-  flex-direction: column;
-  align-items: stretch;
+#choices {
+  display: flex;
+  max-width: 360px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #efefdf;
+}
+#choices button {
+  padding: 10px 6px;
+  font-size: 15px;
+}
+#choices [aria-pressed="false"] {
+  background: transparent;
+  color: inherit;
+}
+#session,
+#linkProfile {
+  border-top: 1px solid #e8e2d2;
   margin-top: 18px;
+  font-size: 14px;
+}
+#session {
+  padding-top: 6px;
+  margin-bottom: -10px;
+}
+#linkProfile {
+  padding-top: 18px;
+}
+#linkProfile p {
+  margin: 8px 0 0;
+}
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  margin-top: 18px;
+}
+.fields label {
+  display: block;
+}
+.hint {
+  display: block;
+  margin-top: 5px;
+  color: #53675e;
+  font-size: 13px;
 }
 fieldset {
   padding: 0;
@@ -147,6 +189,7 @@ input,
 }
 .options {
   gap: 7px;
+  align-items: stretch;
 }
 .options label {
   display: flex;
@@ -304,14 +347,11 @@ i {
 }
 @media (min-width: 950px) {
   .fields {
-    flex-direction: row;
-    align-items: end;
-  }
-  .fields > label {
-    flex: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 190px;
+    align-items: start;
   }
   fieldset {
-    width: 410px;
+    grid-column: 2 / -1;
   }
   .options label {
     white-space: nowrap;
@@ -319,7 +359,7 @@ i {
     font-size: 14px;
   }
   .fields button {
-    width: 190px;
+    margin-top: 26px;
   }
 }
 @media (max-width: 480px) {
