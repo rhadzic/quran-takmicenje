@@ -1,106 +1,583 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { createApp } from "./server.js";
-import { clock, standings } from "./competition.js";
-const at = (s) => clock(new Date("2026-12-" + s + "Z"));
-test("Vienna midnight boundaries", () => {
-  assert.equal(at("14T22:59:59").phase, "before");
-  assert.equal(at("14T23:00").day, 0);
-  assert.equal(at("15T23:00").day, 1);
-  assert.equal(at("29T22:59:59").day, 14);
-  assert.equal(at("29T23:00").phase, "after");
-});
-test("TEST_MODE=1 activates day zero only before the Vienna start", (t) => {
-  const previous = process.env.TEST_MODE;
-  t.after(() => {
-    if (previous === undefined) delete process.env.TEST_MODE;
-    else process.env.TEST_MODE = previous;
-  });
-  process.env.TEST_MODE = "0";
-  const before = at("14T22:59:59");
-  assert.equal(before.phase, "before");
-  assert.equal(before.day, -1);
+import { clock, lastDay, minuteOfDay, months, period } from "./competition.js";
+import { plan } from "./simulated.js";
+import { texts } from "./public/i18n.js";
 
-  process.env.TEST_MODE = "1";
-  assert.deepEqual(at("14T22:59:59"), { ...before, phase: "active", day: 0 });
-  assert.equal(at("15T23:00").day, 1);
-  assert.equal(at("29T23:00").phase, "after");
-});
-const rows = [
-  { id: 1, name: "A", day: 0, pages: 5 },
-  { id: 1, name: "A", day: 0, pages: 3 },
-  { id: 2, name: "B", day: 0, pages: 8 },
-  { id: 2, name: "B", day: 14, pages: 12 },
-];
-test("ties count only after midnight and empty days never count", () => {
-  const first = standings(rows.slice(0, 3), at("15T22:59"));
-  assert.deepEqual(first.today, ["A", "B"]);
-  assert.equal(first.titles[0].length, 0);
-  assert.equal(first.records.length, 2);
-  const last = standings(rows, at("29T12:00"));
+const at = (s) => clock(new Date(s + "Z"));
+
+test("the competition starts at Vienna midnight on 1 January 2027", () => {
+  const before = at("2026-12-31T22:59:59");
+  assert.equal(before.phase, "before");
+  assert.equal(before.today, "2026-12-31");
+  assert.equal(before.month, "2027-01");
+  assert.equal(before.start, Date.parse("2026-12-31T23:00:00Z"));
+  const first = at("2026-12-31T23:00");
   assert.deepEqual(
-    last.players.map((p) => p.wins),
-    [1, 1],
+    [first.phase, first.today, first.month],
+    ["active", "2027-01-01", "2027-01"],
   );
-  assert.deepEqual(last.today, ["B"]);
 });
-test("final results include the last day", () => {
-  const final = standings(rows, at("29T23:00"));
-  assert.deepEqual(
-    final.players.map((p) => p.wins),
-    [2, 1],
-  );
-  assert.equal(final.records[0].day, 14);
-  assert.equal(final.titles[1][0].value, 20);
+
+test("days and months roll over on Vienna time, also in summer", () => {
+  assert.equal(at("2027-01-31T22:59:59").month, "2027-01");
+  assert.equal(at("2027-01-31T23:00").today, "2027-02-01");
+  assert.equal(at("2027-06-30T21:59:59").today, "2027-06-30");
+  assert.equal(at("2027-06-30T22:00").today, "2027-07-01");
+  assert.equal(lastDay("2027-02"), 28);
+  assert.equal(lastDay("2028-02"), 29);
+  assert.deepEqual(months(at("2027-03-10T12:00")), ["2027-01", "2027-02", "2027-03"]);
+  assert.equal(months(at("2028-02-01T12:00")).length, 14);
+  assert.deepEqual(months(at("2026-12-31T12:00")), ["2027-01"]);
 });
-test("HTTP with embedded Postgres", async (t) => {
-  let date = new Date("2026-12-14T20:00Z");
-  const db = new PGlite();
-  const app = await createApp(db, () => date);
+
+test("periods cover one month, everything since the start, or the archive", () => {
+  const time = at("2027-03-10T12:00");
+  assert.deepEqual(period("2027-02", time), {
+    id: "2027-02",
+    kind: "month",
+    from: "2027-02-01",
+    to: "2027-02-28",
+    closed: true,
+  });
+  assert.equal(period("2027-03", time).closed, false);
+  assert.deepEqual(period("all", time), {
+    id: "all",
+    kind: "all",
+    from: "2027-01-01",
+    to: "2027-03-10",
+    closed: false,
+  });
+  assert.deepEqual(period("2026-12", time), {
+    id: "2026-12",
+    kind: "archive",
+    from: "2026-12-15",
+    to: "2026-12-29",
+    closed: true,
+  });
+  for (const id of ["2027-04", "2026-11", "2027-13", "2027-1", "", "x"])
+    assert.equal(period(id, time), null, id);
+});
+
+const password = randomBytes(16).toString("hex");
+const hash = (token) => createHash("sha256").update(token).digest("hex");
+const email = (name) => name + "@example.com";
+
+async function start(
+  t,
+  { db = new PGlite(), now = () => new Date("2027-01-01T12:00Z"), simulated = 0 } = {},
+) {
+  const app = await createApp(db, now, { simulated });
   const server = app.listen(0);
+  const origin = "http://127.0.0.1:" + server.address().port;
   t.after(async () => {
     server.close();
     await db.close();
   });
-  let token;
-  async function request(path, method = "GET", body, status = 200) {
+  client.simulate = app.locals.simulate;
+  return client;
+  function client(token) {
     const headers = { "Content-Type": "application/json" };
     if (token) headers.Authorization = "Bearer " + token;
-    const r = await fetch("http://127.0.0.1:" + server.address().port + path, {
-      method,
-      headers,
-      body: JSON.stringify(body),
-    });
-    assert.equal(r.status, status);
-    return r.json();
+    async function request(method, path, body, status = 200) {
+      const r = await fetch(origin + path, {
+        method,
+        headers,
+        body: JSON.stringify(body),
+      });
+      assert.equal(r.status, status, method + " " + path);
+      assert.equal(r.headers.get("cache-control"), "no-store");
+      const text = await r.text();
+      assert.ok(!/"(password_hash|secret|token_hash|username_key)"\s*:/.test(text));
+      const data = JSON.parse(text);
+      // Svaka poruka o grešci mora postojati na oba jezika.
+      if (data.error)
+        for (const lang of ["bs", "de"])
+          assert.ok(texts[lang]["error_" + data.error], lang + " " + data.error);
+      return data;
+    }
+    return {
+      asset: (path, headers) => fetch(origin + path, { headers, cache: "no-cache" }),
+      get: (path, status) => request("GET", path, undefined, status),
+      post: (path, body, status) => request("POST", path, body, status),
+      delete: (path, body, status) => request("DELETE", path, body, status),
+    };
   }
-  await request("/health");
-  const join = (name, status) =>
-    request("/api/join", "POST", { name, child: true }, status);
-  const entry = (pages, status) =>
-    request("/api/entries", "POST", { pages }, status);
-  const state = () => request("/api/state");
-  const a = await join("Šejla");
-  await join(" šEJLA ", 409);
-  const b = await join("B");
-  token = a.token;
-  await entry(5, 403);
-  date = new Date("2026-12-15T12:00Z");
-  for (const n of [0, 605, 2.1, "5"]) await entry(n, 400);
+}
+
+// Registruje učesnike i vraća klijenta za svakog.
+async function people(client, names) {
+  const guest = client();
+  const result = {};
+  for (const name of names)
+    result[name] = client(
+      (await guest.post("/api/join", { email: email(name), password })).token,
+    );
+  return result;
+}
+
+test("pages and scripts revalidate, fonts are cached, all under a self-only CSP", async (t) => {
+  const guest = (await start(t))();
+  for (const path of ["/", "/style.css", "/app.js", "/i18n.js", "/favicon.svg"]) {
+    const response = await guest.asset(path);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get("cache-control"), "no-cache");
+    assert.match(
+      response.headers.get("content-security-policy"),
+      /^default-src 'self';/,
+    );
+    const etag = response.headers.get("etag");
+    assert.ok(etag);
+    await response.arrayBuffer();
+    const cached = await guest.asset(path, { "If-None-Match": etag });
+    assert.equal(cached.status, 304);
+  }
+  const css = await readFile(new URL("./public/style.css", import.meta.url), "utf8");
+  const fonts = [...css.matchAll(/url\("?(fonts\/[^")]+)"?\)/g)].map((m) => m[1]);
+  assert.ok(fonts.length >= 5);
+  for (const font of fonts) {
+    const response = await guest.asset("/" + font);
+    assert.equal(response.status, 200, font);
+    assert.match(response.headers.get("cache-control"), /immutable/);
+    await response.arrayBuffer();
+  }
+});
+
+test("both languages have the same texts and cover every label in the page", async () => {
+  const keys = Object.keys(texts.bs).sort();
+  assert.deepEqual(Object.keys(texts.de).sort(), keys);
+  for (const lang of ["bs", "de"])
+    for (const key of keys) {
+      const a = texts.bs[key], b = texts[lang][key];
+      assert.equal(typeof b, typeof a, lang + " " + key);
+      if (Array.isArray(a)) assert.equal(b.length, a.length, lang + " " + key);
+      else if (typeof a === "string") {
+        assert.ok(b.trim(), lang + " " + key);
+        // Isti umetci ({n}, {date}…) u oba jezika.
+        const slots = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+        assert.deepEqual(slots(b), slots(a), lang + " " + key);
+      }
+    }
+  const html = await readFile(new URL("./public/index.html", import.meta.url), "utf8");
+  const used = [...html.matchAll(/data-i18n(?:-[a-z]+)?="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(used.length > 30);
+  for (const key of used) assert.ok(key in texts.bs, "missing text: " + key);
+  const script = await readFile(new URL("./public/app.js", import.meta.url), "utf8");
+  for (const [, key] of script.matchAll(/\bt\("([A-Za-z_]+)"/g))
+    assert.ok(key in texts.bs, "missing text: " + key);
+  // Stara zajednička brojka više ne postoji.
+  assert.ok(!/zajedni[čc]k\w* hatm/i.test(html + script + JSON.stringify(texts)));
+});
+
+test("registration and login use an email and a password, without activation", async (t) => {
+  const db = new PGlite();
+  const client = await start(t, { db });
+  const guest = client();
+  const join = (body, status) => guest.post("/api/join", body, status);
+  for (const bad of [undefined, 123, "", "ana", "ana@", "@example.com", "ana@example", "a b@example.com", "a".repeat(250) + "@example.com"])
+    assert.equal((await join({ email: bad, password }, 400)).error, "email_invalid");
+  for (const bad of [undefined, 12345678, "1234567", "a".repeat(129)])
+    assert.equal((await join({ email: email("ana"), password: bad }, 400)).error, "password_length");
+  assert.equal(
+    (await join({ email: email("ana"), password: " ANA@example.com " }, 400)).error,
+    "password_same",
+  );
+  const joined = await join({ email: " Ana.Anic@Example.COM ", password });
+  assert.deepEqual(Object.keys(joined), ["token"]);
+  assert.equal(
+    (await join({ email: "ana.anic@example.com", password }, 409)).error,
+    "email_taken",
+  );
+  // Nalog radi odmah, bez potvrde emaila, i na drugom uređaju.
+  const first = client(joined.token);
+  const { me } = await first.get("/api/state");
+  assert.equal(me.login, "ana.anic@example.com");
+  assert.equal(me.hasLogin, true);
+  for (const wrong of [
+    { email: "ana.anic@example.com", password: password + "x" },
+    { email: "nobody@example.com", password },
+    { email: 5, password },
+    {},
+  ])
+    assert.deepEqual(await guest.post("/api/login", wrong, 401), { error: "login_failed" });
+  const second = await guest.post("/api/login", { email: " ANA.anic@example.com ", password });
+  const third = await guest.post("/api/login", { email: "ana.anic@example.com", password });
+  assert.equal(new Set([joined.token, second.token, third.token]).size, 3);
+  await first.post("/api/entries", { pages: 7 });
+  for (const device of [second, third]) {
+    const shared = await client(device.token).get("/api/state");
+    assert.equal(shared.me.login, me.login);
+    assert.equal(shared.me.today, 7);
+    assert.ok(shared.me.last);
+  }
+  // Odjava vrijedi samo za jedan uređaj.
+  assert.deepEqual(await first.post("/api/logout"), { ok: true });
+  await first.get("/api/state", 401);
+  assert.equal((await client(second.token).get("/api/state")).me.today, 7);
+  const { rows: [stored] } = await db.query(
+    `SELECT p.name, p.secret, p.password_hash, s.token_hash
+     FROM qt_people p JOIN qt_sessions s ON s.person=p.id ORDER BY s.id LIMIT 1`,
+  );
+  assert.equal(stored.name, null);
+  assert.match(stored.password_hash, /^scrypt:[a-f0-9]{32}:[a-f0-9]{128}$/);
+  assert.equal(stored.token_hash, hash(second.token));
+  assert.notEqual(stored.secret, stored.token_hash);
+});
+
+test("only failed logins count towards the limit", async (t) => {
+  const client = await start(t);
+  const guest = client();
+  const account = { email: email("limit"), password };
+  await guest.post("/api/join", account);
+  for (let i = 0; i < 20; i++) await guest.post("/api/login", account);
+  for (let i = 0; i < 15; i++)
+    await guest.post("/api/login", { ...account, password: "wrong-" + i }, 401);
+  assert.equal((await guest.post("/api/login", account, 429)).error, "too_many_logins");
+  await guest.post("/api/join", { email: email("other"), password });
+});
+
+test("the ranking shows numbers only: no names, emails or ids of others", async (t) => {
+  const client = await start(t);
+  const { ana, ben, cem } = await people(client, ["ana", "ben", "cem"]);
+  await ana.post("/api/entries", { pages: 30 });
+  await ben.post("/api/entries", { pages: 50 });
+  const check = (state, mine) => {
+    assert.deepEqual(state.rows.slice(0, 2), [[50, 50, 0, 0], [30, 30, 0, 0]]);
+    assert.equal(state.mine, mine);
+    const others = JSON.stringify({ ...state, me: null, period: null });
+    assert.ok(!/example\.com|"(id|name|login|person|email)"/.test(others), others);
+  };
+  check(await client().get("/api/state"), -1);
+  check(await ana.get("/api/state"), 1);
+  check(await ben.get("/api/state"), 0);
+  // Ko još nema stranica, vidi sebe na dnu.
+  const empty = await cem.get("/api/state");
+  check(empty, 2);
+  assert.deepEqual(empty.rows[2], [0, 0, 0, 0]);
+  assert.deepEqual(
+    [empty.me.rank, empty.me.of, empty.me.above, empty.me.todayTop],
+    [null, 2, 30, 50],
+  );
+  const mine = (await ana.get("/api/state")).me;
+  assert.deepEqual(
+    [mine.login, mine.rank, mine.of, mine.above, mine.today, mine.month],
+    [email("ana"), 2, 2, 50, 30, 30],
+  );
+  assert.equal(JSON.stringify(await client().get("/api/state")).includes('"me":null'), true);
+});
+
+test("entries open on 1 January, one hatma a day at most, undo only for today", async (t) => {
+  let date = new Date("2026-12-31T20:00Z");
+  const client = await start(t, { now: () => date });
+  const guest = client();
+  await guest.get("/health");
+  const { ana, ben } = await people(client, ["ana", "ben"]);
+  const entry = (pages, status) => ana.post("/api/entries", { pages }, status);
+  const state = () => ana.get("/api/state");
+  assert.equal((await guest.post("/api/entries", { pages: 5 }, 401)).error, "login_required");
+  assert.equal((await entry(5, 403)).error, "not_open");
+  const waiting = await state();
+  assert.deepEqual(
+    [waiting.phase, waiting.month, waiting.period.id, waiting.rows.length, waiting.mine],
+    ["before", "2027-01", "2027-01", 1, 0],
+  );
+  date = new Date("2026-12-31T23:00Z");
+  for (const n of [0, 605, 2.1, "5", null])
+    assert.equal((await entry(n, 400)).error, "pages_invalid");
   await entry(5);
   await entry(3);
-  assert.equal((await state()).players[0].today, 8);
-  const id = (await state()).last;
-  token = b.token;
-  await request("/api/entries", "DELETE", { id }, 409);
-  token = a.token;
-  await request("/api/entries", "DELETE", { id });
-  assert.equal((await state()).players[0].today, 5);
-  const previous = (await state()).last;
-  date = new Date("2026-12-15T23:00Z");
-  await request("/api/entries", "DELETE", { id: previous }, 409);
-  assert.equal((await state()).players[0].wins, 1);
-  date = new Date("2026-12-29T23:00Z");
-  await entry(1, 403);
+  assert.equal((await state()).me.today, 8);
+  const id = (await state()).me.last;
+  await ben.delete("/api/entries", { id }, 409);
+  await ana.delete("/api/entries", { id: "x" }, 400);
+  await ana.delete("/api/entries", { id });
+  assert.equal((await state()).me.today, 5);
+  await entry(599);
+  assert.equal((await entry(1, 400)).error, "day_limit");
+  assert.equal((await state()).me.today, 604);
+  const previous = (await state()).me.last;
+  date = new Date("2027-01-01T23:00Z");
+  assert.equal((await ana.delete("/api/entries", { id: previous }, 409)).error, "entry_changed");
+  await entry(604);
+  const next = await state();
+  assert.deepEqual([next.me.today, next.me.month, next.me.total, next.me.wins], [604, 1208, 1208, 1]);
+  assert.deepEqual(next.me.days, { "2027-01-01": 604, "2027-01-02": 604 });
+  assert.deepEqual(next.me.won, ["2027-01-01"]);
+});
+
+test("daily wins after midnight, monthly wins after the month, ties shared", async (t) => {
+  let date;
+  const on = (day) => (date = new Date(day + "T12:00Z"));
+  const client = await start(t, { now: () => date });
+  on("2027-01-10");
+  const { ana, ben, cem } = await people(client, ["ana", "ben", "cem"]);
+  const read = (who, pages) => who.post("/api/entries", { pages });
+  await read(ana, 10);
+  await read(ben, 10);
+  let state = await ana.get("/api/state");
+  // Današnji dan još ne nosi pobjedu.
+  assert.deepEqual(state.rows, [[10, 10, 0, 0], [10, 10, 0, 0], ]);
+  on("2027-01-11");
+  await read(cem, 4);
+  state = await cem.get("/api/state");
+  // Jučer izjednačeni dijele pobjedu, dan bez unosa je nema.
+  assert.deepEqual(state.rows, [[10, 0, 1, 0], [10, 0, 1, 0], [4, 4, 0, 0]]);
+  assert.deepEqual([state.me.rank, state.me.of, state.me.above], [3, 3, 10]);
+  assert.deepEqual(state.record, { pages: 10, date: "2027-01-10", holders: 2, mine: false });
+  assert.deepEqual(state.champions, []);
+  on("2027-01-31");
+  await read(cem, 6);
+  await read(cem, 1);
+  on("2027-02-01");
+  state = await cem.get("/api/state");
+  assert.deepEqual([state.month, state.period.id, state.rows.length], ["2027-02", "2027-02", 1]);
+  assert.deepEqual(state.months, ["2027-01", "2027-02"]);
+  assert.deepEqual(state.champions, [{ month: "2027-01", pages: 11, winners: 1, mine: true }]);
+  assert.deepEqual([state.me.months, state.me.month, state.me.total, state.me.rank], [1, 0, 11, null]);
+  // Završeni mjesec ostaje vidljiv s konačnim brojevima.
+  const january = await ana.get("/api/state?period=2027-01");
+  assert.equal(january.period.closed, true);
+  assert.deepEqual(january.rows, [[11, 0, 2, 1], [10, 0, 1, 0], [10, 0, 1, 0]]);
+  assert.equal(january.mine, 1);
+  assert.deepEqual(january.me.days, { "2027-01-10": 10 });
+  assert.deepEqual(january.me.won, ["2027-01-10"]);
+  assert.equal(january.champions[0].mine, false);
+  await read(ana, 20);
+  await read(ben, 20);
+  on("2027-03-05");
+  await read(ana, 1);
+  const all = await ben.get("/api/state?period=all");
+  assert.equal(all.period.kind, "all");
+  assert.deepEqual(all.rows, [[31, 1, 2, 1], [30, 0, 2, 1], [11, 0, 2, 1]]);
+  assert.deepEqual(all.champions.map((c) => [c.month, c.pages, c.winners, c.mine]), [
+    ["2027-02", 20, 2, true],
+    ["2027-01", 11, 1, false],
+  ]);
+  assert.deepEqual(all.me.days, { "2027-01": 10, "2027-02": 20 });
+  assert.deepEqual(all.me.won, ["2027-02"]);
+  // Nepoznat ili budući prikaz vraća tekući mjesec.
+  for (const id of ["2027-04", "2026-12", "nope", "all&period=x"])
+    assert.equal((await ben.get("/api/state?period=" + id)).period.id, "2027-03", id);
+});
+
+test("200 participants write at once and each sees their own place", async (t) => {
+  const db = new PGlite();
+  const client = await start(t, { db });
+  const tokens = Array.from({ length: 200 }, () => randomBytes(32).toString("hex"));
+  await db.query(
+    `WITH joined AS (
+       INSERT INTO qt_people(secret,username_key)
+       SELECT 'secret' || i, 'u' || i || '@example.com' FROM generate_series(1,200) i
+       RETURNING id
+     )
+     INSERT INTO qt_sessions(person,token_hash) SELECT id, ($1::text[])[id] FROM joined`,
+    [tokens.map(hash)],
+  );
+  const clients = tokens.map(client);
+  await Promise.all(clients.map((user, i) => user.post("/api/entries", { pages: i + 1 })));
+  const seen = await Promise.all(
+    clients.map(async (user, i) => {
+      const { rows, mine, me } = await user.get("/api/state");
+      assert.equal(rows.length, 200);
+      assert.deepEqual(rows[mine], [i + 1, i + 1, 0, 0]);
+      assert.deepEqual([me.rank, me.of, me.today], [200 - i, 200, i + 1]);
+      return me.last;
+    }),
+  );
+  assert.equal(new Set(seen).size, 200);
+});
+
+test("the old competition is archived: kept, hidden from the new ranking", async (t) => {
+  const db = new PGlite();
+  const token = randomBytes(32).toString("hex");
+  // Shema žive verzije od decembra 2026.
+  await db.exec(`
+    CREATE TABLE qt_people(
+      id serial primary key, name text not null, name_key text unique not null,
+      child boolean not null, secret text unique not null,
+      username_key text unique, password_hash text);
+    CREATE TABLE qt_sessions(
+      id serial primary key, person integer not null references qt_people on delete cascade,
+      token_hash text unique not null, created_at timestamptz not null default now());
+    CREATE TABLE qt_entries(
+      id serial primary key, person integer not null references qt_people,
+      day integer not null check(day between 0 and 14),
+      pages integer not null check(pages between 1 and 604));
+    CREATE INDEX qt_entries_person_day_idx ON qt_entries(person, day);
+  `);
+  await db.query(
+    `INSERT INTO qt_people(name,name_key,child,secret) VALUES
+     ('Stari','stari',false,$1), ('Drugi','drugi',true,'x')`,
+    [hash(token)],
+  );
+  await db.query(
+    `INSERT INTO qt_entries(person,day,pages) VALUES (1,0,20),(2,0,16),(1,11,67),(2,11,75),(1,14,57)`,
+  );
+  let date = new Date("2027-01-02T12:00Z");
+  const client = await start(t, { db, now: () => date });
+  // Pokretanje je ponovljivo.
+  await createApp(db, () => date);
+  const { rows: entries } = await db.query(
+    "SELECT person, day, date::text AS date, pages FROM qt_entries ORDER BY id",
+  );
+  assert.deepEqual(entries.map((e) => e.date), [
+    "2026-12-15", "2026-12-15", "2026-12-26", "2026-12-26", "2026-12-29",
+  ]);
+  assert.deepEqual(entries.map((e) => e.day), [0, 0, 11, 11, 14]);
+  const { rows: indexes } = await db.query(
+    "SELECT indexname FROM pg_indexes WHERE tablename = 'qt_entries'",
+  );
+  for (const name of ["qt_entries_person_date_idx", "qt_entries_date_idx"])
+    assert.ok(indexes.some((index) => index.indexname === name), name);
+
+  // Novo takmičenje kreće od nule, i za stare učesnike.
+  const legacy = client(token);
+  const fresh = await legacy.get("/api/state");
+  assert.deepEqual(fresh.rows, [[0, 0, 0, 0]]);
+  assert.deepEqual(
+    [fresh.me.name, fresh.me.child, fresh.me.hasLogin, fresh.me.login, fresh.me.total, fresh.me.rank],
+    ["Stari", false, false, null, 0, null],
+  );
+  assert.deepEqual(fresh.months, ["2026-12", "2027-01"]);
+  assert.deepEqual((await legacy.get("/api/state?period=all")).rows, [[0, 0, 0, 0]]);
+  // Arhivu vide samo njeni učesnici, i dalje bez imena.
+  const archive = await legacy.get("/api/state?period=2026-12");
+  assert.equal(archive.period.kind, "archive");
+  assert.deepEqual(archive.rows, [[144, 0, 2, 0], [91, 0, 1, 0]]);
+  assert.equal(archive.mine, 0);
+  assert.deepEqual(archive.record, { pages: 75, date: "2026-12-26", holders: 1, mine: false });
+  assert.deepEqual(archive.me.won, ["2026-12-15", "2026-12-29"]);
+  assert.deepEqual(archive.champions, []);
+  const guest = client();
+  const newcomer = client((await guest.post("/api/join", { email: email("new"), password })).token);
+  for (const viewer of [guest, newcomer]) {
+    const state = await viewer.get("/api/state?period=2026-12");
+    assert.equal(state.period.id, "2027-01");
+    assert.deepEqual(state.months, ["2027-01"]);
+    assert.ok(!JSON.stringify(state).includes("Stari"));
+  }
+  // Stari profil iz preglednika dobija email i lozinku i nastavlja u novom takmičenju.
+  const account = { email: email("stari"), password };
+  await guest.post("/api/credentials", account, 401);
+  assert.equal((await legacy.post("/api/credentials", { ...account, email: "stari" }, 400)).error, "email_invalid");
+  assert.equal((await legacy.post("/api/credentials", { ...account, email: email("new") }, 409)).error, "email_taken");
+  assert.deepEqual(await legacy.post("/api/credentials", account), { ok: true });
+  assert.equal((await legacy.post("/api/credentials", account, 409)).error, "already_set");
+  const device = client((await guest.post("/api/login", account)).token);
+  await device.post("/api/entries", { pages: 9 });
+  const after = await legacy.get("/api/state");
+  assert.deepEqual([after.me.login, after.me.today, after.me.total, after.me.rank], [account.email, 9, 9, 1]);
+  date = new Date("2027-02-01T12:00Z");
+  // Stara pobjeda ne ulazi u mjesečne pobjede.
+  assert.deepEqual((await legacy.get("/api/state")).champions, [
+    { month: "2027-01", pages: 9, winners: 1, mine: true },
+  ]);
+});
+
+test("an earlier account with a username instead of an email can still log in", async (t) => {
+  const db = new PGlite();
+  const client = await start(t, { db });
+  const guest = client();
+  const joined = await guest.post("/api/join", { email: email("old"), password });
+  await db.query("UPDATE qt_people SET username_key='stari.nalog', name='Stari'");
+  const login = await guest.post("/api/login", { email: " Stari.Nalog ", password });
+  const { me } = await client(login.token).get("/api/state");
+  assert.deepEqual([me.login, me.name], ["stari.nalog", "Stari"]);
+  assert.ok(joined.token);
+});
+
+test("a simulated reader has a modest plan for each day, the same every time", () => {
+  assert.equal(minuteOfDay(new Date("2027-01-05T04:10Z")), 310);
+  assert.equal(minuteOfDay(new Date("2027-07-05T21:59Z")), 1439);
+  let skipped = 0;
+  for (let index = 0; index < 10; index++)
+    for (let day = 1; day <= 28; day++) {
+      const date = "2027-02-" + String(day).padStart(2, "0");
+      const entries = plan("seed", index, date);
+      assert.deepEqual(plan("seed", index, date), entries);
+      if (!entries.length) skipped++;
+      else {
+        const total = entries.reduce((sum, entry) => sum + entry.pages, 0);
+        assert.ok(total >= 2 && total <= 27, "total " + total);
+        assert.ok(entries.length <= 4);
+      }
+      entries.forEach((entry, i) => {
+        assert.ok(Number.isInteger(entry.pages) && entry.pages >= 1);
+        assert.ok(entry.minute >= 310 && entry.minute < 1400, "minute " + entry.minute);
+        assert.ok(!i || entry.minute >= entries[i - 1].minute);
+      });
+    }
+  // Ne čitaju svi svaki dan, a drugo sjeme daje drugi raspored.
+  assert.ok(skipped > 20 && skipped < 140, "skipped " + skipped);
+  assert.notDeepEqual(
+    Array.from({ length: 10 }, (_, i) => plan("seed", i, "2027-02-01")),
+    Array.from({ length: 10 }, (_, i) => plan("other", i, "2027-02-01")),
+  );
+});
+
+test("simulated readers fill the list through the day but never win a month or a year", async (t) => {
+  let date = new Date("2026-12-31T12:00Z");
+  const db = new PGlite();
+  const client = await start(t, { db, now: () => date, simulated: 10 });
+  const at = (iso) => (date = new Date(iso + "Z"));
+  // Prije početka nema nikoga.
+  assert.equal(await client.simulate(), 0);
+  const ana = client(
+    (await client().post("/api/join", { email: email("ana"), password })).token,
+  );
+  assert.deepEqual((await ana.get("/api/state")).rows, [[0, 0, 0, 0]]);
+
+  // Prvi dan: unosi stižu u različito doba dana, ne svi odjednom.
+  at("2027-01-01T03:00");
+  assert.equal(await client.simulate(), 0);
+  const hours = [];
+  for (let hour = 4; hour <= 22; hour++) {
+    at(`2027-01-01T${String(hour).padStart(2, "0")}:59`);
+    hours.push(await client.simulate());
+    // Ponovljeni prolaz i ponovno pokretanje ne upisuju ništa dvaput.
+    assert.equal(await client.simulate(), 0);
+  }
+  assert.ok(hours.filter(Boolean).length >= 3, hours.join(" "));
+  const again = await createApp(db, () => date, { simulated: 10 });
+  assert.equal(await again.locals.simulate(), 0);
+  let state = await ana.get("/api/state");
+  const first = state.rows.filter((row) => row[0] > 0);
+  assert.equal(first.reduce((sum, row) => sum + row[0], 0) > 0, true);
+  assert.ok(first.length <= 10);
+  assert.ok(first.every((row) => row[1] >= 2 && row[1] <= 27));
+  assert.ok(!/simul/i.test(JSON.stringify(state)));
+
+  // Ana čita samo jedan dan, simulirani cijeli mjesec.
+  await ana.post("/api/entries", { pages: 3 });
+  const active = new Set();
+  for (let day = 2; day <= 31; day++) {
+    at(`2027-01-${String(day).padStart(2, "0")}T22:30`);
+    await client.simulate();
+    active.add((await ana.get("/api/state")).rows.filter((row) => row[1] > 0).length);
+  }
+  assert.ok(Math.min(...active) < 10, "someone skips a day");
+  at("2027-02-01T12:00");
+  await client.simulate();
+  state = await ana.get("/api/state?period=2027-01");
+  assert.equal(state.rows.length, 11);
+  assert.ok(state.rows[0][0] > 100 && state.mine === 10);
+  // Dnevne pobjede nose i simulirani, ali titulu mjeseca samo pravi učesnik.
+  assert.ok(state.rows.some((row, i) => i !== state.mine && row[2] > 0));
+  assert.deepEqual(state.rows.map((row) => row[3]), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+  assert.deepEqual(state.lead, { pages: 3, holders: 1, mine: true });
+  assert.deepEqual(state.champions, [{ month: "2027-01", pages: 3, winners: 1, mine: true }]);
+  assert.deepEqual(state.years, []);
+  assert.equal(state.me.months, 1);
+
+  // Godina se zaključuje 1. januara: pobjednik godine je pravi učesnik.
+  at("2028-01-01T12:00");
+  state = await ana.get("/api/state?period=all");
+  assert.deepEqual(state.years, [{ year: "2027", pages: 3, winners: 1, mine: true }]);
+  assert.equal(state.champions.length, 1);
+  const guest = await client().get("/api/state");
+  assert.equal(guest.years[0].mine, false);
 });

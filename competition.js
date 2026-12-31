@@ -1,61 +1,66 @@
+// Kalendar takmičenja. Dan i mjesec računaju se po vremenu u Beču.
 const vienna = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Vienna" });
-export const dates = Array.from(
-  { length: 15 },
-  (_, i) => "2026-12-" + (15 + i),
-);
+const viennaTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Vienna",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const pad = (n) => String(n).padStart(2, "0");
+
+export const PAGES = 604;
+export const START = "2027-01-01";
+const START_MS = Date.parse(START + "T00:00:00+01:00");
+// Prvo takmičenje (15.–29.12.2026.) ostaje u bazi kao arhiva.
+export const ARCHIVE = { id: "2026-12", kind: "archive", from: "2026-12-15", to: "2026-12-29" };
+
+export function lastDay(month) {
+  const [year, number] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, number, 0)).getUTCDate();
+}
+
 export function clock(now) {
-  let date = vienna.format(now);
-  if (process.env.TEST_MODE === "1" && date < dates[0]) date = dates[0];
-  const day = dates.indexOf(date);
-  const phase = date < dates[0] ? "before" : day < 0 ? "after" : "active";
-  return {
-    day,
-    phase,
-    now: +now,
-    start: Date.parse("2026-12-15T00:00:00+01:00"),
-  };
+  const today = vienna.format(now);
+  const phase = today < START ? "before" : "active";
+  const month = (phase === "before" ? START : today).slice(0, 7);
+  return { now: +now, today, month, phase, start: START_MS };
 }
-export function leaders(items, score) {
-  const best = items.reduce((max, item) => Math.max(max, score(item)), 0);
-  return best ? items.filter((item) => score(item) === best) : [];
+
+// Minuta dana po vremenu u Beču, od 0 do 1439.
+export function minuteOfDay(now) {
+  const [hour, minute] = viennaTime.format(now).split(":").map(Number);
+  return hour * 60 + minute;
 }
-export function standings(rows, time) {
-  const people = new Map();
-  for (const { id, name, day, pages } of rows) {
-    if (!people.has(id))
-      people.set(id, {
-        id,
-        name,
-        daily: Array(15).fill(0),
-        total: 0,
-        wins: 0,
-        today: 0,
-      });
-    const p = people.get(id);
-    if (day === null) continue;
-    p.daily[day] += Number(pages);
-    p.total += Number(pages);
-    if (day === time.day) p.today += Number(pages);
-  }
-  const players = [...people.values()].sort(
-    (a, b) => b.total - a.total || a.id - b.id,
-  );
-  const records = [];
-  for (let i = 0; i < 15; i++) {
-    for (const p of leaders(players, (p) => p.daily[i])) {
-      records.push({ name: p.name, day: i, pages: p.daily[i] });
-      if (time.phase === "after" || i < time.day) p.wins++;
+
+// Svi mjeseci novog takmičenja, od prvog do tekućeg.
+export function months(time) {
+  const list = [];
+  let [year, number] = START.split("-").map(Number);
+  const [lastYear, lastNumber] = time.month.split("-").map(Number);
+  while (year < lastYear || (year === lastYear && number <= lastNumber)) {
+    list.push(year + "-" + pad(number));
+    if (++number > 12) {
+      number = 1;
+      year++;
     }
   }
+  return list;
+}
+
+// Raspon datuma za prikaz: jedan mjesec, sve od početka ili arhiva.
+export function period(id, time) {
+  if (id === "all") {
+    const to = time.phase === "before" ? START : time.today;
+    return { id, kind: "all", from: START, to, closed: false };
+  }
+  if (id === ARCHIVE.id) return { ...ARCHIVE, closed: true };
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(id)) return null;
+  if (id < START.slice(0, 7) || id > time.month) return null;
   return {
-    players,
-    records: leaders(records, (r) => r.pages),
-    today: leaders(players, (p) => p.today).map((p) => p.name),
-    titles: ["wins", "total"].map((key) =>
-      leaders(players, (p) => p[key]).map((p) => ({
-        name: p.name,
-        value: p[key],
-      })),
-    ),
+    id,
+    kind: "month",
+    from: id + "-01",
+    to: id + "-" + pad(lastDay(id)),
+    closed: id < time.month,
   };
 }
