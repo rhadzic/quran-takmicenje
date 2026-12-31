@@ -4,7 +4,8 @@ import pg from "pg";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
-import { ARCHIVE, PAGES, START, clock, months, period } from "./competition.js";
+import { ARCHIVE, PAGES, START, clock, minuteOfDay, months, period } from "./competition.js";
+import { simulate } from "./simulated.js";
 
 const hash = (s) => createHash("sha256").update(s).digest("hex");
 const newToken = () => randomBytes(32).toString("hex");
@@ -48,7 +49,10 @@ async function migrate(db) {
     username_key text unique, password_hash text)`);
   await db.query(`ALTER TABLE qt_people
     ADD COLUMN IF NOT EXISTS username_key text unique,
-    ADD COLUMN IF NOT EXISTS password_hash text`);
+    ADD COLUMN IF NOT EXISTS password_hash text,
+    ADD COLUMN IF NOT EXISTS simulated boolean not null default false`);
+  await db.query(`CREATE TABLE IF NOT EXISTS qt_settings(
+    key text primary key, value text not null)`);
   await db.query(`ALTER TABLE qt_people
     ALTER COLUMN name DROP NOT NULL,
     ALTER COLUMN name_key DROP NOT NULL,
@@ -77,7 +81,11 @@ async function migrate(db) {
     ON qt_sessions(person)`);
 }
 
-export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } = {}) {
+export async function createApp(
+  db,
+  now = () => new Date(),
+  { cacheMs = 5000, simulated = 0 } = {},
+) {
   await migrate(db);
 
   // Rang-lista je ista za sve, pa se kratko pamti i obnavlja nakon svakog unosa.
@@ -109,7 +117,8 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
            coalesce(sum(pages) FILTER (WHERE date = $3::date), 0)::int AS today,
            count(*) FILTER (WHERE pages = top AND date < $3::date)::int AS wins,
            max(pages)::int AS best,
-           (array_agg(to_char(date, 'YYYY-MM-DD') ORDER BY pages DESC, date))[1] AS best_date
+           (array_agg(to_char(date, 'YYYY-MM-DD') ORDER BY pages DESC, date))[1] AS best_date,
+           (SELECT simulated FROM qt_people WHERE id = person) AS simulated
          FROM r GROUP BY person ORDER BY total DESC, person`,
         [...span, today],
       );
@@ -132,29 +141,39 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
       };
     });
 
-  // Mjesečnu pobjedu nosi najveći zbir završenog mjeseca. Izjednačeni je dijele.
+  // Pobjedu nosi najveći zbir završenog mjeseca ili godine. Izjednačeni je
+  // dijele. Simulirani čitači se ovdje ne računaju.
+  async function winners(format, before) {
+    const { rows } = await db.query(
+      `WITH m AS (
+         SELECT person, to_char(date, '${format}') AS span, sum(pages)::int AS pages
+         FROM qt_entries WHERE date >= $1::date AND date < $2::date
+           AND person NOT IN (SELECT id FROM qt_people WHERE simulated)
+         GROUP BY 1, 2
+       ), r AS (
+         SELECT m.*, max(pages) OVER (PARTITION BY span) AS top FROM m
+       )
+       SELECT span, person, pages FROM r WHERE pages = top
+       ORDER BY span DESC, person`,
+      [START, before],
+    );
+    const list = [];
+    const wins = new Map();
+    for (const row of rows) {
+      if (list.at(-1)?.span !== row.span)
+        list.push({ span: row.span, pages: row.pages, persons: [] });
+      list.at(-1).persons.push(row.person);
+      wins.set(row.person, (wins.get(row.person) ?? 0) + 1);
+    }
+    return { list, wins };
+  }
   const champions = (time) =>
     cached(`champions ${time.month}`, async () => {
-      const { rows } = await db.query(
-        `WITH m AS (
-           SELECT person, to_char(date, 'YYYY-MM') AS month, sum(pages)::int AS pages
-           FROM qt_entries WHERE date >= $1::date AND date < $2::date GROUP BY 1, 2
-         ), r AS (
-           SELECT m.*, max(pages) OVER (PARTITION BY month) AS top FROM m
-         )
-         SELECT month, person, pages FROM r WHERE pages = top
-         ORDER BY month DESC, person`,
-        [START, time.month + "-01"],
-      );
-      const list = [];
-      const wins = new Map();
-      for (const row of rows) {
-        if (list.at(-1)?.month !== row.month)
-          list.push({ month: row.month, pages: row.pages, persons: [] });
-        list.at(-1).persons.push(row.person);
-        wins.set(row.person, (wins.get(row.person) ?? 0) + 1);
-      }
-      return { list, wins };
+      const [monthly, yearly] = await Promise.all([
+        winners("YYYY-MM", time.month + "-01"),
+        winners("YYYY", time.month.slice(0, 4) + "-01-01"),
+      ]);
+      return { ...monthly, years: yearly.list };
     });
 
   const app = express();
@@ -316,6 +335,22 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
         }
       : null;
 
+    // Vodstvo u prikazu, bez simuliranih: ko vodi ili je pobijedio.
+    const real = table.list.filter((row) => !row.simulated);
+    const leaders = real.filter((row) => row.total === real[0].total);
+    const lead = leaders.length
+      ? {
+          pages: leaders[0].total,
+          holders: leaders.length,
+          mine: leaders.some((row) => row.person === me?.id),
+        }
+      : null;
+    const title = (entry) => ({
+      pages: entry.pages,
+      winners: entry.persons.length,
+      mine: entry.persons.includes(me?.id),
+    });
+
     let profile = null;
     if (me) {
       const byMonth = shown.kind === "all";
@@ -351,7 +386,7 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
         won: byMonth
           ? monthly.list
               .filter((month) => month.persons.includes(me.id))
-              .map((month) => month.month)
+              .map((month) => month.span)
           : read
               .filter((day) => day.key < time.today && day.pages === table.tops.get(day.key))
               .map((day) => day.key),
@@ -365,12 +400,9 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
       rows,
       mine,
       record,
-      champions: monthly.list.map((month) => ({
-        month: month.month,
-        pages: month.pages,
-        winners: month.persons.length,
-        mine: month.persons.includes(me?.id),
-      })),
+      lead,
+      champions: monthly.list.map((month) => ({ month: month.span, ...title(month) })),
+      years: monthly.years.map((year) => ({ year: year.span, ...title(year) })),
       me: profile,
     });
   });
@@ -429,6 +461,12 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
       .status(err.status || 503)
       .json({ error: err.status ? "bad_request" : "unavailable" });
   });
+  // Simulirani čitači upisuju ono što im je po planu dospjelo.
+  app.locals.simulate = async () => {
+    const added = await simulate(db, clock(now()), minuteOfDay(now()), simulated);
+    if (added) version++;
+    return added;
+  };
   return app;
 }
 
@@ -441,6 +479,13 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     connectionTimeoutMillis: 5000,
   });
   db.on("error", (err) => console.error("Postgres pool", err.code));
-  const app = await createApp(db);
+  const simulated = Math.min(50, Math.max(0, parseInt(process.env.SIMULATED_READERS) || 0));
+  const app = await createApp(db, undefined, { simulated });
   app.listen(process.env.PORT || 3000, "0.0.0.0");
+  if (simulated) {
+    const tick = () =>
+      app.locals.simulate().catch((err) => console.error("Simulated", err.code ?? err.message));
+    await tick();
+    setInterval(tick, 60000);
+  }
 }

@@ -8,6 +8,7 @@ Aplikacija u kojoj učesnici upisuju pročitane stranice Kur’ana i prate anoni
 - Unos je od 1 do 604 stranice, najviše 604 dnevno. Posljednji današnji unos može se poništiti.
 - **Dnevna pobjeda:** u ponoć je dobija svako ko tog dana ima najviše stranica. Dan bez unosa nema pobjednika.
 - **Mjesečna pobjeda:** kad mjesec završi, dobija je svako ko u njemu ima najviše stranica. Izjednačeni dijele pobjedu.
+- **Pobjednik godine:** kad godina završi, isto vrijedi za cijelu godinu.
 
 ## Nalog i privatnost
 
@@ -15,6 +16,15 @@ Aplikacija u kojoj učesnici upisuju pročitane stranice Kur’ana i prate anoni
 - Lozinka se ne može vratiti, jer aplikacija ne šalje poruke.
 - Rang-lista je anonimna. Odgovor servera sadrži samo brojeve: svoj red vidiš kao „Ti”, a ostali su „Anonimni korisnik”. Email i ime drugih učesnika nikad ne izlaze iz baze.
 - Preglednik čuva `nurToken` i odabrani jezik u `localStorage`. Baza čuva SHA-256 sažetak tokena i scrypt sažetak lozinke s nasumičnom soli.
+
+## Simulirani čitači
+
+Dok je učesnika malo, lista se može dopuniti simuliranim čitačima, da se u maloj grupi ne može prepoznati ko je ko. Uključuju se varijablom `SIMULATED_READERS` (npr. `10`; bez nje ih nema).
+
+- Svaki ima svoju naviku: 2 do 27 stranica na dan, u jednom do četiri unosa između 5 i 23 sata, a neke dane preskoči.
+- Na listi izgledaju kao ostali redovi i mogu imati najviše stranica u danu.
+- Titulu mjeseca i godine dobijaju samo pravi učesnici.
+- Ne mogu se prijaviti. Raspored zavisi od tajnog sjemena koje se pri prvom pokretanju upiše u bazu (`qt_settings`), pa se iz koda ne može izračunati.
 
 ## Jezik
 
@@ -44,7 +54,7 @@ Pri pokretanju se tabele `qt_people`, `qt_sessions` i `qt_entries` kreiraju ili 
 1. U Railway projektu treba postojati PostgreSQL servis.
 2. Web servis poveži s ovim repozitorijem i granom koja sadrži aplikaciju.
 3. **Root Directory** ostavi prazan (aplikacija je u korijenu repozitorija), **Start Command** je `npm start`, a **Healthcheck Path** je `/health`.
-4. U **Variables** dodaj `DATABASE_URL` kao referencu na PostgreSQL servis, npr. `${{Postgres.DATABASE_URL}}`. Railway postavlja `PORT`.
+4. U **Variables** dodaj `DATABASE_URL` kao referencu na PostgreSQL servis, npr. `${{Postgres.DATABASE_URL}}`. Railway postavlja `PORT`. Po želji dodaj `SIMULATED_READERS`.
 5. Nakon deploya provjeri da `/health` vraća HTTP 200 i `{"ok":true}`.
 
 Koristi jednu instancu, jer su ograničenja i kratka memorija rang-liste u procesu. Po osobi je dozvoljeno 20 unosa ili brisanja u minuti. Po IP adresi je dozvoljeno 60 registracija u minuti i 15 neuspjelih prijava u 15 minuta.

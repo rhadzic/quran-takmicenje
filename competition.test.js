@@ -4,7 +4,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { createApp } from "./server.js";
-import { clock, lastDay, months, period } from "./competition.js";
+import { clock, lastDay, minuteOfDay, months, period } from "./competition.js";
+import { plan } from "./simulated.js";
 import { texts } from "./public/i18n.js";
 
 const at = (s) => clock(new Date(s + "Z"));
@@ -66,15 +67,20 @@ const password = randomBytes(16).toString("hex");
 const hash = (token) => createHash("sha256").update(token).digest("hex");
 const email = (name) => name + "@example.com";
 
-async function start(t, { db = new PGlite(), now = () => new Date("2027-01-01T12:00Z") } = {}) {
-  const app = await createApp(db, now);
+async function start(
+  t,
+  { db = new PGlite(), now = () => new Date("2027-01-01T12:00Z"), simulated = 0 } = {},
+) {
+  const app = await createApp(db, now, { simulated });
   const server = app.listen(0);
   const origin = "http://127.0.0.1:" + server.address().port;
   t.after(async () => {
     server.close();
     await db.close();
   });
-  return function client(token) {
+  client.simulate = app.locals.simulate;
+  return client;
+  function client(token) {
     const headers = { "Content-Type": "application/json" };
     if (token) headers.Authorization = "Bearer " + token;
     async function request(method, path, body, status = 200) {
@@ -100,7 +106,7 @@ async function start(t, { db = new PGlite(), now = () => new Date("2027-01-01T12
       post: (path, body, status) => request("POST", path, body, status),
       delete: (path, body, status) => request("DELETE", path, body, status),
     };
-  };
+  }
 }
 
 // Registruje učesnike i vraća klijenta za svakog.
@@ -482,4 +488,96 @@ test("an earlier account with a username instead of an email can still log in", 
   const { me } = await client(login.token).get("/api/state");
   assert.deepEqual([me.login, me.name], ["stari.nalog", "Stari"]);
   assert.ok(joined.token);
+});
+
+test("a simulated reader has a modest plan for each day, the same every time", () => {
+  assert.equal(minuteOfDay(new Date("2027-01-05T04:10Z")), 310);
+  assert.equal(minuteOfDay(new Date("2027-07-05T21:59Z")), 1439);
+  let skipped = 0;
+  for (let index = 0; index < 10; index++)
+    for (let day = 1; day <= 28; day++) {
+      const date = "2027-02-" + String(day).padStart(2, "0");
+      const entries = plan("seed", index, date);
+      assert.deepEqual(plan("seed", index, date), entries);
+      if (!entries.length) skipped++;
+      else {
+        const total = entries.reduce((sum, entry) => sum + entry.pages, 0);
+        assert.ok(total >= 2 && total <= 27, "total " + total);
+        assert.ok(entries.length <= 4);
+      }
+      entries.forEach((entry, i) => {
+        assert.ok(Number.isInteger(entry.pages) && entry.pages >= 1);
+        assert.ok(entry.minute >= 310 && entry.minute < 1400, "minute " + entry.minute);
+        assert.ok(!i || entry.minute >= entries[i - 1].minute);
+      });
+    }
+  // Ne čitaju svi svaki dan, a drugo sjeme daje drugi raspored.
+  assert.ok(skipped > 20 && skipped < 140, "skipped " + skipped);
+  assert.notDeepEqual(
+    Array.from({ length: 10 }, (_, i) => plan("seed", i, "2027-02-01")),
+    Array.from({ length: 10 }, (_, i) => plan("other", i, "2027-02-01")),
+  );
+});
+
+test("simulated readers fill the list through the day but never win a month or a year", async (t) => {
+  let date = new Date("2026-12-31T12:00Z");
+  const db = new PGlite();
+  const client = await start(t, { db, now: () => date, simulated: 10 });
+  const at = (iso) => (date = new Date(iso + "Z"));
+  // Prije početka nema nikoga.
+  assert.equal(await client.simulate(), 0);
+  const ana = client(
+    (await client().post("/api/join", { email: email("ana"), password })).token,
+  );
+  assert.deepEqual((await ana.get("/api/state")).rows, [[0, 0, 0, 0]]);
+
+  // Prvi dan: unosi stižu u različito doba dana, ne svi odjednom.
+  at("2027-01-01T03:00");
+  assert.equal(await client.simulate(), 0);
+  const hours = [];
+  for (let hour = 4; hour <= 22; hour++) {
+    at(`2027-01-01T${String(hour).padStart(2, "0")}:59`);
+    hours.push(await client.simulate());
+    // Ponovljeni prolaz i ponovno pokretanje ne upisuju ništa dvaput.
+    assert.equal(await client.simulate(), 0);
+  }
+  assert.ok(hours.filter(Boolean).length >= 3, hours.join(" "));
+  const again = await createApp(db, () => date, { simulated: 10 });
+  assert.equal(await again.locals.simulate(), 0);
+  let state = await ana.get("/api/state");
+  const first = state.rows.filter((row) => row[0] > 0);
+  assert.equal(first.reduce((sum, row) => sum + row[0], 0) > 0, true);
+  assert.ok(first.length <= 10);
+  assert.ok(first.every((row) => row[1] >= 2 && row[1] <= 27));
+  assert.ok(!/simul/i.test(JSON.stringify(state)));
+
+  // Ana čita samo jedan dan, simulirani cijeli mjesec.
+  await ana.post("/api/entries", { pages: 3 });
+  const active = new Set();
+  for (let day = 2; day <= 31; day++) {
+    at(`2027-01-${String(day).padStart(2, "0")}T22:30`);
+    await client.simulate();
+    active.add((await ana.get("/api/state")).rows.filter((row) => row[1] > 0).length);
+  }
+  assert.ok(Math.min(...active) < 10, "someone skips a day");
+  at("2027-02-01T12:00");
+  await client.simulate();
+  state = await ana.get("/api/state?period=2027-01");
+  assert.equal(state.rows.length, 11);
+  assert.ok(state.rows[0][0] > 100 && state.mine === 10);
+  // Dnevne pobjede nose i simulirani, ali titulu mjeseca samo pravi učesnik.
+  assert.ok(state.rows.some((row, i) => i !== state.mine && row[2] > 0));
+  assert.deepEqual(state.rows.map((row) => row[3]), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+  assert.deepEqual(state.lead, { pages: 3, holders: 1, mine: true });
+  assert.deepEqual(state.champions, [{ month: "2027-01", pages: 3, winners: 1, mine: true }]);
+  assert.deepEqual(state.years, []);
+  assert.equal(state.me.months, 1);
+
+  // Godina se zaključuje 1. januara: pobjednik godine je pravi učesnik.
+  at("2028-01-01T12:00");
+  state = await ana.get("/api/state?period=all");
+  assert.deepEqual(state.years, [{ year: "2027", pages: 3, winners: 1, mine: true }]);
+  assert.equal(state.champions.length, 1);
+  const guest = await client().get("/api/state");
+  assert.equal(guest.years[0].mine, false);
 });

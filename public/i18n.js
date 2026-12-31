@@ -61,7 +61,6 @@ export const texts = {
     periodAll: "Ukupno od 1.1.2027.",
     periodArchive: "Arhiva: decembar 2026.",
     ovPeople: "Učesnici",
-    ovPages: "Stranice",
     ovToday: "Stranice danas",
     sortLabel: "Poredaj po",
     colToday: "Danas",
@@ -97,7 +96,8 @@ export const texts = {
     holderMany: "{n} učesnika",
     holderYouMany: "Ti i još {n}",
     noResult: "Još nema rezultata.",
-    monthWinners: "Pobjede po mjesecima",
+    monthWinners: "Pobjednici mjeseca i godine",
+    yearLabel: "Godina {year}.",
     unit: "str.",
 
     footer:
@@ -110,7 +110,7 @@ export const texts = {
     rules3:
       "Dnevna pobjeda: u ponoć pobjedu dobija svako ko tog dana ima najviše stranica. Dan bez unosa nema pobjednika.",
     rules4:
-      "Mjesečna pobjeda: kad mjesec završi, pobjedu dobija svako ko u njemu ima najviše stranica. Izjednačeni dijele pobjedu.",
+      "Mjesečna pobjeda: kad mjesec završi, pobjedu dobija svako ko u njemu ima najviše stranica. Izjednačeni dijele pobjedu. Isto vrijedi na kraju godine: ko ima najviše stranica u godini, pobjednik je godine.",
     rules5:
       "Rang-lista je anonimna. Drugi vide samo brojeve, nikad tvoj email ni ime. Prijavljuješ se emailom i lozinkom na svakom uređaju. Email se ne potvrđuje, a lozinku ne možemo vratiti.",
     close: "Zatvori",
@@ -214,7 +214,6 @@ export const texts = {
     periodAll: "Gesamt seit 1.1.2027",
     periodArchive: "Archiv: Dezember 2026",
     ovPeople: "Teilnehmende",
-    ovPages: "Seiten",
     ovToday: "Seiten heute",
     sortLabel: "Sortieren nach",
     colToday: "Heute",
@@ -250,7 +249,8 @@ export const texts = {
     holderMany: "{n} Teilnehmende",
     holderYouMany: "Du und {n} weitere",
     noResult: "Noch keine Ergebnisse.",
-    monthWinners: "Siege nach Monaten",
+    monthWinners: "Monats- und Jahressieger",
+    yearLabel: "Jahr {year}",
     unit: "S.",
 
     footer:
@@ -263,7 +263,7 @@ export const texts = {
     rules3:
       "Tagessieg: Um Mitternacht bekommen alle einen Sieg, die an dem Tag die meisten Seiten haben. Ein Tag ohne Eintrag bringt keinen Sieg.",
     rules4:
-      "Monatssieg: Wenn der Monat endet, bekommen alle einen Sieg, die in ihm die meisten Seiten haben. Bei Gleichstand wird der Sieg geteilt.",
+      "Monatssieg: Wenn der Monat endet, bekommen alle einen Sieg, die in ihm die meisten Seiten haben. Bei Gleichstand wird der Sieg geteilt. Dasselbe gilt am Jahresende: Wer im Jahr die meisten Seiten hat, ist Jahressieger.",
     rules5:
       "Die Rangliste ist anonym. Andere sehen nur Zahlen, nie deine E-Mail oder deinen Namen. Du meldest dich auf jedem Gerät mit E-Mail und Passwort an. Die E-Mail wird nicht bestätigt, und das Passwort können wir nicht zurücksetzen.",
     close: "Schließen",

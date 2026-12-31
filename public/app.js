@@ -365,7 +365,6 @@ function renderRanking(s) {
     s.phase === "active" && s.period.from <= s.today && s.today <= s.period.to;
   $("overview").hidden = !active.length;
   $("ovPeople").textContent = number.format(active.length);
-  $("ovPages").textContent = number.format(active.reduce((sum, row) => sum + row[0], 0));
   $("ovTodayBox").hidden = !includesToday;
   $("ovToday").textContent = number.format(active.reduce((sum, row) => sum + row[1], 0));
   $("board").hidden = !active.length;
@@ -437,13 +436,12 @@ function renderTitles(s) {
     const count = s.rows.filter((row) => row[key] === top).length;
     return { top, count, mine: s.mine >= 0 && s.rows[s.mine][key] === top };
   };
-  const total = best(0);
   const kind = s.period.kind;
-  if (total.top)
+  if (s.lead)
     awards.push([
       kind !== "month" ? t("awardPages") : s.period.closed ? t("awardWinner") : t("awardLeader"),
-      pages(total.top),
-      holder(total.count, total.mine),
+      pages(s.lead.pages),
+      holder(s.lead.holders, s.lead.mine),
     ]);
   if (s.record)
     awards.push([
@@ -474,6 +472,9 @@ function renderTitles(s) {
   );
   $("winners").hidden = !s.champions.length;
   $("champions").replaceChildren(
+    ...s.years.map((year) =>
+      line([t("yearLabel", { year: year.year }), pages(year.pages), holder(year.winners, year.mine)]),
+    ),
     ...s.champions.map((month) =>
       line([monthLabel(month.month), pages(month.pages), holder(month.winners, month.mine)]),
     ),
