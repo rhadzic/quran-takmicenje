@@ -19,7 +19,7 @@ Aplikacija u kojoj učesnici upisuju pročitane stranice Kur’ana i prate anoni
 
 ## Simulirani čitači
 
-Dok je učesnika malo, lista se može dopuniti simuliranim čitačima, da se u maloj grupi ne može prepoznati ko je ko. Uključuju se varijablom `SIMULATED_READERS` (npr. `10`; bez nje ih nema).
+Dok je učesnika malo, lista se dopunjuje simuliranim čitačima, da se u maloj grupi ne može prepoznati ko je ko. Ima ih deset. Broj se mijenja varijablom `SIMULATED_READERS`, a `SIMULATED_READERS=0` ih gasi.
 
 - Svaki ima svoju naviku: 2 do 27 stranica na dan, u jednom do četiri unosa između 5 i 23 sata, a neke dane preskoči.
 - Na listi izgledaju kao ostali redovi i mogu imati najviše stranica u danu.
@@ -28,11 +28,14 @@ Dok je učesnika malo, lista se može dopuniti simuliranim čitačima, da se u m
 
 ## Jezik
 
-Pri prvom otvaranju prikazuje se samo izbor jezika (Bosanski ili Deutsch). Izbor se pamti i može se promijeniti u zaglavlju. Link s `?lang=de` ili `?lang=bs` preskače izbor. Svi tekstovi su u `public/i18n.js`, a test provjerava da oba jezika imaju iste ključeve.
+Pri prvom otvaranju prikazuje se samo izbor jezika (Bosanski ili Deutsch). Izbor se pamti i može se promijeniti u zaglavlju. Link s `?lang=de` ili `?lang=bs` preskače izbor. Svi tekstovi su u `quran-takmicenje/public/i18n.js`, a test provjerava da oba jezika imaju iste ključeve.
 
 ## Lokalno pokretanje
 
+Aplikacija je u folderu `quran-takmicenje/`.
+
 ```sh
+cd quran-takmicenje
 npm ci
 npm test
 DATABASE_URL=postgresql://user:password@localhost:5432/nur PORT=3000 npm start
@@ -53,12 +56,12 @@ Pri pokretanju se tabele `qt_people`, `qt_sessions` i `qt_entries` kreiraju ili 
 
 1. U Railway projektu treba postojati PostgreSQL servis.
 2. Web servis poveži s ovim repozitorijem i granom koja sadrži aplikaciju.
-3. **Root Directory** ostavi prazan (aplikacija je u korijenu repozitorija), **Start Command** je `npm start`, a **Healthcheck Path** je `/health`.
-4. U **Variables** dodaj `DATABASE_URL` kao referencu na PostgreSQL servis, npr. `${{Postgres.DATABASE_URL}}`. Railway postavlja `PORT`. Po želji dodaj `SIMULATED_READERS`.
+3. **Root Directory** je `quran-takmicenje`, **Start Command** je `npm start`, a **Healthcheck Path** je `/health`.
+4. U **Variables** dodaj `DATABASE_URL` kao referencu na PostgreSQL servis, npr. `${{Postgres.DATABASE_URL}}`. Railway postavlja `PORT`.
 5. Nakon deploya provjeri da `/health` vraća HTTP 200 i `{"ok":true}`.
 
 Koristi jednu instancu, jer su ograničenja i kratka memorija rang-liste u procesu. Po osobi je dozvoljeno 20 unosa ili brisanja u minuti. Po IP adresi je dozvoljeno 60 registracija u minuti i 15 neuspjelih prijava u 15 minuta.
 
 ## Fontovi
 
-Vollkorn, Lexend i podskup fonta Amiri nalaze se u `public/fonts` pod licencom SIL Open Font License 1.1 (`public/fonts/OFL.txt`). Stranica ne učitava ništa s drugih servera.
+Vollkorn, Lexend i podskup fonta Amiri nalaze se u `quran-takmicenje/public/fonts` pod licencom SIL Open Font License 1.1 (`OFL.txt` u istom folderu). Stranica ne učitava ništa s drugih servera.

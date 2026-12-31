@@ -479,7 +479,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     connectionTimeoutMillis: 5000,
   });
   db.on("error", (err) => console.error("Postgres pool", err.code));
-  const simulated = Math.min(50, Math.max(0, parseInt(process.env.SIMULATED_READERS) || 0));
+  // Bez varijable ih je deset; SIMULATED_READERS=0 ih gasi.
+  const simulated = Math.min(50, Math.max(0, parseInt(process.env.SIMULATED_READERS ?? 10) || 0));
   const app = await createApp(db, undefined, { simulated });
   app.listen(process.env.PORT || 3000, "0.0.0.0");
   if (simulated) {
