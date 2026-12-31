@@ -1,10 +1,26 @@
 # Nur — takmičenje u učenju Kur’ana
 
-Samostalna aplikacija za prijatelje. Koristi Node.js 22+, Express i zasebnu PostgreSQL bazu. Nema koraka za izgradnju klijenta.
+Aplikacija u kojoj učesnici upisuju pročitane stranice Kur’ana i prate anonimnu rang-listu. Dostupna je na bosanskom i njemačkom jeziku. Koristi Node.js 22+, Express i PostgreSQL. Klijent nema korak izgradnje.
+
+## Pravila
+
+- Takmičenje traje od 1.1.2027., mjesec po mjesec. Dan i mjesec računaju se po vremenu u Beču (Europe/Vienna).
+- Unos je od 1 do 604 stranice, najviše 604 dnevno. Posljednji današnji unos može se poništiti.
+- **Dnevna pobjeda:** u ponoć je dobija svako ko tog dana ima najviše stranica. Dan bez unosa nema pobjednika.
+- **Mjesečna pobjeda:** kad mjesec završi, dobija je svako ko u njemu ima najviše stranica. Izjednačeni dijele pobjedu.
+
+## Nalog i privatnost
+
+- Registracija i prijava idu preko emaila i lozinke. Email se ne potvrđuje i služi kao korisničko ime, pa se isti nalog koristi na svakom uređaju.
+- Lozinka se ne može vratiti, jer aplikacija ne šalje poruke.
+- Rang-lista je anonimna. Odgovor servera sadrži samo brojeve: svoj red vidiš kao „Ti”, a ostali su „Anonimni korisnik”. Email i ime drugih učesnika nikad ne izlaze iz baze.
+- Preglednik čuva `nurToken` i odabrani jezik u `localStorage`. Baza čuva SHA-256 sažetak tokena i scrypt sažetak lozinke s nasumičnom soli.
+
+## Jezik
+
+Pri prvom otvaranju prikazuje se samo izbor jezika (Bosanski ili Deutsch). Izbor se pamti i može se promijeniti u zaglavlju. Link s `?lang=de` ili `?lang=bs` preskače izbor. Svi tekstovi su u `public/i18n.js`, a test provjerava da oba jezika imaju iste ključeve.
 
 ## Lokalno pokretanje
-
-U direktoriju `quran-takmicenje` pokreni sljedeće naredbe uz vlastitu adresu prazne baze.
 
 ```sh
 npm ci
@@ -12,26 +28,27 @@ npm test
 DATABASE_URL=postgresql://user:password@localhost:5432/nur PORT=3000 npm start
 ```
 
-Otvori http://localhost:3000. Pri pokretanju se automatski kreiraju ili dopunjuju tabele `qt_people`, `qt_entries` i `qt_sessions`. Testovi koriste ugrađeni PostgreSQL (PGlite) u memoriji.
+Otvori http://localhost:3000. Testovi koriste ugrađeni PostgreSQL (PGlite) u memoriji.
 
-## Prijava na više uređaja
+## Baza i arhiva prvog takmičenja
 
-Novi učesnici biraju korisničko ime i lozinku. Ako već imaš profil, u pregledniku u kojem je sačuvan `nurToken` otvori **Prijava s drugog uređaja** i postavi korisničko ime i lozinku. Svi dosadašnji unosi ostaju na istom profilu.
+Pri pokretanju se tabele `qt_people`, `qt_sessions` i `qt_entries` kreiraju ili dopunjuju. Ništa se ne briše.
 
-Na drugom uređaju odaberi **Prijava**. Rezultate možeš pogledati i nakon završetka takmičenja. **Odjava** vrijedi samo za trenutni preglednik. Sačuvaj lozinku jer nema oporavka lozinke.
+- Unosi prvog takmičenja (15.–29.12.2026.) dobijaju kolonu `date` i ostaju u bazi kao arhiva. Stara kolona `day` ostaje netaknuta.
+- Novo takmičenje računa samo unose od 1.1.2027., pa svi kreću od nule.
+- Arhivu u izboru prikaza vide samo njeni učesnici, i to bez imena.
+- Raniji nalozi i dalje rade: prijava prihvata i staro korisničko ime, a profil vezan samo za preglednik može postaviti email i lozinku.
 
 ## Railway
 
-1. Kreiraj novi Railway projekat i dodaj PostgreSQL servis.
-2. Dodaj novi servis iz GitHub repozitorija. Odaberi granu koja sadrži aplikaciju (`main` nakon spajanja PR-a).
-3. U postavkama novog web servisa postavi **Root Directory** na `quran-takmicenje`, **Start Command** na `npm start` i **Healthcheck Path** na `/health`.
-4. U **Variables** dodaj `DATABASE_URL` kao referencu na istoimenu varijablu novog PostgreSQL servisa, npr. `${{Postgres.DATABASE_URL}}`. Railway postavlja `PORT`.
-5. U **Networking** odaberi **Generate Domain**, pokreni deploy i provjeri da `/health` vraća HTTP 200 i `{"ok":true}`. Dijeli samo HTTPS link s grupom.
+1. U Railway projektu treba postojati PostgreSQL servis.
+2. Web servis poveži s ovim repozitorijem i granom koja sadrži aplikaciju.
+3. **Root Directory** ostavi prazan (aplikacija je u korijenu repozitorija), **Start Command** je `npm start`, a **Healthcheck Path** je `/health`.
+4. U **Variables** dodaj `DATABASE_URL` kao referencu na PostgreSQL servis, npr. `${{Postgres.DATABASE_URL}}`. Railway postavlja `PORT`.
+5. Nakon deploya provjeri da `/health` vraća HTTP 200 i `{"ok":true}`.
 
-Koristi jednu instancu. Ograničenja su u memoriji. Po osobi je dozvoljeno 20 unosa ili brisanja u minuti. Po IP adresi je dozvoljeno 60 registracija u minuti te po 15 pokušaja prijave i postavljanja pristupnih podataka u 15 minuta. Za Railway javnu domenu aplikacija pretpostavlja jedan posrednički server.
+Koristi jednu instancu, jer su ograničenja i kratka memorija rang-liste u procesu. Po osobi je dozvoljeno 20 unosa ili brisanja u minuti. Po IP adresi je dozvoljeno 60 registracija u minuti i 15 neuspjelih prijava u 15 minuta.
 
-## Pravila i privatnost
+## Fontovi
 
-Prijava je moguća i prije početka. Unosi vrijede od 15.12.2026. u 00:00 do 30.12.2026. u 00:00 (isključivo), Europe/Vienna. U ponoć svi izjednačeni na vrhu dobijaju pobjedu. Dani bez čitanja ne donose pobjede. Dnevni rekord uključuje i današnji zbir.
-
-Svako s linkom vidi imena i rezultate. Preporučuju se nadimci. Uzrast i korisničko ime se ne prikazuju drugim učesnicima. Preglednik čuva `nurToken` u `localStorage`. Baza čuva samo SHA-256 sažetak tokena i scrypt sažetak lozinke s nasumičnom soli.
+Vollkorn, Lexend i podskup fonta Amiri nalaze se u `public/fonts` pod licencom SIL Open Font License 1.1 (`public/fonts/OFL.txt`). Stranica ne učitava ništa s drugih servera.

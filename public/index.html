@@ -2,261 +2,215 @@
 <html lang="bs">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#071d1c" />
-  <title>Nur • Takmičenje u učenju Kur’ana</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b6b50" />
+  <meta name="description" content="Takmičenje u učenju Kur’ana. Wettbewerb im Koranlesen." />
+  <meta property="og:title" content="Nur" />
+  <meta property="og:description" content="Takmičenje u učenju Kur’ana. Wettbewerb im Koranlesen." />
+  <title>Nur</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="fonts/vollkorn-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css" />
-  <script defer src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </head>
 <body>
-  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="book" viewBox="0 0 24 24">
-      <path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15" />
-    </symbol>
-    <symbol id="users" viewBox="0 0 24 24">
-      <circle cx="9" cy="8" r="3.5" />
-      <path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5m2 3c3 1 4 2.5 4 5.5" />
-    </symbol>
-    <symbol id="calendar" viewBox="0 0 24 24">
-      <rect x="3" y="5" width="18" height="16" rx="3" />
-      <path d="M3 10h18M7 3v4m10-4v4M8 14h.1m3.9 0h.1m3.9 0h.1M8 17.5h.1m3.9 0h.1" />
-    </symbol>
-    <symbol id="sun" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="5" />
-      <path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5m0-15.6-1.5 1.5M5.7 18.3l-1.5 1.5" />
-    </symbol>
-    <symbol id="star" viewBox="0 0 24 24">
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="star8" viewBox="0 0 24 24">
       <path d="m12 1 3.2 3.2h4.6v4.6L23 12l-3.2 3.2v4.6h-4.6L12 23l-3.2-3.2H4.2v-4.6L1 12l3.2-3.2V4.2h4.6z" />
-      <path d="m8.5 12 2.5 2.5 4.5-5" />
     </symbol>
-    <symbol id="cup" viewBox="0 0 24 24">
-      <path d="M6 3h12v5a6 7 0 0 1-12 0ZM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v4m-5 2h10m-9 0 2-2h4l2 2" />
-    </symbol>
-    <symbol id="medal" viewBox="0 0 24 24">
-      <circle cx="12" cy="9" r="6.5" />
-      <path d="m7.5 14-1.8 7.5L12 18l6.3 3.5-1.8-7.5M10 9l1.5 1.5L14 8" />
-    </symbol>
-    <symbol id="locate" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="2.5" />
-      <path d="M12 1v3m0 16v3M1 12h3m16 0h3" />
-    </symbol>
-    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" /></symbol>
-    <symbol id="clock" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="9" /><path d="M12 6v6l4 2" />
-    </symbol>
-    <symbol id="person" viewBox="0 0 24 24">
-      <circle cx="12" cy="8" r="4" /><path d="M4 21a8 7 0 0 1 16 0" />
+    <symbol id="undoIcon" viewBox="0 0 24 24">
+      <path d="m8 4-5 5 5 5M3 9h12a5 5 0 0 1 0 10h-4" />
     </symbol>
   </svg>
 
-  <header>
-    <div class="brand">
-      <svg viewBox="0 0 48 44" aria-hidden="true">
-        <path d="M24 37Q16 29 5 30V12Q16 12 24 20Q32 12 43 12V30Q32 29 24 37V20M1 17V34Q13 33 24 41Q35 33 47 34V17" />
-        <path fill="currentColor" stroke="none" d="M24 0Q25 6 31 7Q25 8 24 14Q23 8 17 7Q23 6 24 0" />
-        <path d="m13 5 2 4m20-4-2 4" />
-      </svg>
-      Nur
+  <!-- Prvi ekran: izbor jezika, prije svega ostalog. -->
+  <section id="gate" aria-labelledby="gateTitle" hidden>
+    <div class="medallion">
+      <svg id="gateRose" class="rose" viewBox="-60 -60 120 120" aria-hidden="true"></svg>
+      <h1 id="gateTitle">
+        <span class="arabic" lang="ar" dir="rtl" aria-hidden="true">نور</span>
+        <span class="latin">Nur</span>
+      </h1>
     </div>
-    <button id="rules" class="outline" aria-haspopup="dialog">
-      <svg aria-hidden="true"><use href="#book" /></svg>Pravila
-    </button>
-  </header>
-  <main>
-    <section class="hero">
-      <p class="date"><svg aria-hidden="true"><use href="#calendar" /></svg>15. – 29. decembra 2026.</p>
-      <h1>Takmičenje u<br /><span>učenju Kur’ana</span></h1>
-      <div class="phase">
-        <svg aria-hidden="true"><use href="#clock" /></svg>
-        <span id="status">Učitavanje…</span>
+    <p class="ask"><span lang="bs">Odaberi jezik</span><span lang="de">Sprache wählen</span></p>
+    <div class="choice">
+      <button data-lang="bs" lang="bs">Bosanski</button>
+      <button data-lang="de" lang="de">Deutsch</button>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <header>
+      <div class="brand">
+        <span class="arabic" lang="ar" dir="rtl" aria-hidden="true">نور</span>
+        <span>Nur</span>
       </div>
-    </section>
-    <p id="error" role="alert"></p>
-    <dl id="overview" class="card" aria-label="Pregled grupe" hidden>
-      <div>
-        <dt><svg aria-hidden="true"><use href="#users" /></svg>Učesnika</dt>
-        <dd id="count"></dd>
-      </div>
-      <div>
-        <dt><svg aria-hidden="true"><use href="#book" /></svg>Ukupno stranica</dt>
-        <dd id="groupTotal"></dd>
-      </div>
-      <div>
-        <dt><svg aria-hidden="true"><use href="#sun" /></svg>Stranica danas</dt>
-        <dd id="groupToday"></dd>
-      </div>
-      <div>
-        <dt><svg aria-hidden="true"><use href="#star" /></svg>Zajedničkih hatmi</dt>
-        <dd id="khatmas"></dd>
-      </div>
-    </dl>
-    <div class="dashboard">
-      <section class="card" id="account" hidden>
-        <div id="guest">
-          <div id="choices" class="switch" role="group" aria-label="Pristup takmičenju">
-            <button id="showJoin" aria-controls="join" aria-pressed="true">Novi učesnik</button>
-            <button id="showLogin" aria-controls="login" aria-pressed="false">Prijava</button>
-          </div>
-          <form id="join" method="post" class="fields">
-            <label>Ime
-              <input required maxlength="40" name="person" placeholder="Upiši svoje ime" autocomplete="given-name" />
-            </label>
-            <fieldset>
-              <legend>Uzrast</legend>
-              <div class="options">
-                <label><input required type="radio" name="age" value="young" />Manje od 12 godina</label>
-                <label><input type="radio" name="age" value="older" />12 i više godina</label>
-              </div>
-            </fieldset>
-            <label>Korisničko ime
-              <input required name="username" autocomplete="username" autocapitalize="none" spellcheck="false" />
-            </label>
-            <div>
-              <label>Lozinka
+      <nav>
+        <div id="lang" class="switch small" role="group" data-i18n-aria-label="language">
+          <button data-lang="bs" lang="bs" aria-pressed="false" title="Bosanski">BS</button>
+          <button data-lang="de" lang="de" aria-pressed="false" title="Deutsch">DE</button>
+        </div>
+        <button id="rules" class="quiet" aria-haspopup="dialog" data-i18n="rules"></button>
+      </nav>
+    </header>
+
+    <main>
+      <p id="error" role="alert"></p>
+      <div class="columns">
+        <div class="side">
+          <section id="intro" hidden>
+            <h1 data-i18n="heroTitle"></h1>
+            <p data-i18n="heroText"></p>
+            <p id="status" class="status"></p>
+          </section>
+
+          <section id="guest" class="panel" hidden>
+            <div id="choices" class="switch" role="group" data-i18n-aria-label="access">
+              <button id="showJoin" aria-controls="join" aria-pressed="true" data-i18n="tabJoin"></button>
+              <button id="showLogin" aria-controls="login" aria-pressed="false" data-i18n="tabLogin"></button>
+            </div>
+            <form id="join" method="post" class="fields">
+              <label><span data-i18n="email"></span>
+                <input required type="email" name="email" autocomplete="username" autocapitalize="none"
+                  spellcheck="false" maxlength="254" data-i18n-placeholder="emailExample" />
+              </label>
+              <label><span data-i18n="password"></span>
                 <input required type="password" name="password" autocomplete="new-password"
                   minlength="8" maxlength="128" aria-describedby="joinHint" />
               </label>
-              <span class="hint" id="joinHint">Najmanje 8 znakova. Lozinka se mora razlikovati od korisničkog imena.</span>
-            </div>
-            <button>Pridruži se <svg aria-hidden="true"><use href="#arrow" /></svg></button>
-          </form>
-          <h2 id="loginTitle" hidden>Prijava</h2>
-          <form id="login" method="post" class="fields" hidden>
-            <label>Korisničko ime
-              <input required name="username" autocomplete="username" autocapitalize="none" spellcheck="false" />
-            </label>
-            <label>Lozinka
-              <input required type="password" name="password" autocomplete="current-password" />
-            </label>
-            <button>Prijavi se <svg aria-hidden="true"><use href="#arrow" /></svg></button>
-          </form>
-        </div>
-        <div id="member" hidden>
-          <div class="heading">
-            <h2 id="welcome"></h2>
-            <span id="myRank"></span>
-          </div>
-          <dl id="stats">
-            <div><dt>Danas</dt><dd id="myToday"></dd></div>
-            <div><dt>Ukupno</dt><dd id="myTotal"></dd></div>
-            <div><dt>Pobjede</dt><dd id="myWins"></dd></div>
-          </dl>
-          <div class="goal">
-            <label for="progress" id="goal"></label><span id="pagesRead"></span>
-          </div>
-          <progress id="progress" value="0" max="604"></progress>
-          <p id="saved" class="hint" hidden>Prijava je sačuvana. Unos počinje 15. decembra.</p>
-          <form id="add">
-            <label for="pages">Broj pročitanih stranica</label>
-            <div id="quick" role="group" aria-label="Odaberi broj stranica">
-              <button type="button">+1</button>
-              <button type="button">+2</button>
-              <button type="button">+5</button>
-              <button type="button">+10</button>
-              <button type="button">+20</button>
-            </div>
-            <div class="entry">
-              <input id="pages" name="pages" type="number" inputmode="numeric" min="1" max="604" placeholder="1 – 604" required />
-              <button>＋ Dodaj stranice</button>
-            </div>
-          </form>
-          <button id="undo" class="plain">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4-5 5 5 5M3 9h12a5 5 0 0 1 0 10h-4" /></svg>
-            Poništi posljednji današnji unos
-          </button>
-          <section id="linkProfile" hidden>
-            <h3>Prijava s drugog uređaja</h3>
-            <p>Odaberi korisničko ime i lozinku za ovaj profil. Svi tvoji unosi ostaju sačuvani.</p>
-            <form id="credentials" method="post" class="fields">
-              <label>Korisničko ime
-                <input required name="username" autocomplete="username" autocapitalize="none" spellcheck="false" />
+              <p class="hint" id="joinHint" data-i18n="joinHint"></p>
+              <button class="primary" data-i18n="joinButton"></button>
+            </form>
+            <form id="login" method="post" class="fields" hidden>
+              <label><span data-i18n="email"></span>
+                <input required type="text" inputmode="email" name="email" autocomplete="username"
+                  autocapitalize="none" spellcheck="false" maxlength="254" />
               </label>
-              <div>
-                <label>Lozinka
-                  <input required type="password" name="password" autocomplete="new-password"
-                    minlength="8" maxlength="128" aria-describedby="linkHint" />
-                </label>
-                <span class="hint" id="linkHint">Najmanje 8 znakova. Lozinka se mora razlikovati od korisničkog imena.</span>
-              </div>
-              <button>Sačuvaj prijavu</button>
+              <label><span data-i18n="password"></span>
+                <input required type="password" name="password" autocomplete="current-password" maxlength="128" />
+              </label>
+              <button class="primary" data-i18n="loginButton"></button>
             </form>
           </section>
-          <div id="session" hidden>
-            <svg aria-hidden="true"><use href="#person" /></svg><span id="username"></span>
-            <button id="logout" class="plain">Odjava</button>
-          </div>
-        </div>
-      </section>
 
-      <section class="ranking" aria-labelledby="title">
-        <div class="heading">
-          <h2><svg aria-hidden="true"><use href="#cup" /></svg><span id="title">Rang-lista</span></h2>
-          <button id="findMe" class="outline" hidden>
-            <svg aria-hidden="true"><use href="#locate" /></svg>Pronađi mene
-          </button>
+          <section id="member" hidden>
+            <div class="today">
+              <div class="greet">
+                <h1 id="welcome"></h1>
+                <p id="dateLine"></p>
+              </div>
+              <div class="hatma">
+                <svg id="rose" class="rose" viewBox="-60 -60 120 120" role="img"></svg>
+                <p id="hatmaTitle"></p>
+                <p id="hatmaPages"></p>
+                <p id="hatmaJuz"></p>
+              </div>
+              <p class="count"><b id="myToday">0</b><span id="myTodayLabel"></span></p>
+              <p id="nudge"></p>
+              <form id="add">
+                <div id="quick" role="group" data-i18n-aria-label="quickLabel">
+                  <button type="button" data-add="1">+1</button>
+                  <button type="button" data-add="2">+2</button>
+                  <button type="button" data-add="5">+5</button>
+                  <button type="button" data-add="10">+10</button>
+                  <button type="button" data-add="20">+20</button>
+                </div>
+                <div class="entry">
+                  <label class="sr" for="pages" data-i18n="pagesLabel"></label>
+                  <input id="pages" name="pages" type="number" inputmode="numeric" min="1" max="604"
+                    placeholder="1 – 604" required />
+                  <button class="primary" id="addButton"></button>
+                </div>
+              </form>
+              <button id="undo" class="link" hidden>
+                <svg aria-hidden="true"><use href="#undoIcon" /></svg><span data-i18n="undo"></span>
+              </button>
+            </div>
+
+            <dl id="stats">
+              <div><dt data-i18n="statMonth"></dt><dd id="myMonth"></dd></div>
+              <div><dt data-i18n="statRank"></dt><dd id="myRank"></dd></div>
+              <div><dt data-i18n="statWins"></dt><dd id="myWins"></dd></div>
+              <div><dt data-i18n="statMonths"></dt><dd id="myMonths"></dd></div>
+            </dl>
+            <p id="gap"></p>
+
+            <section id="link" class="panel" hidden>
+              <h2 data-i18n="linkTitle"></h2>
+              <p class="hint" data-i18n="linkText"></p>
+              <form id="credentials" method="post" class="fields">
+                <label><span data-i18n="email"></span>
+                  <input required type="email" name="email" autocomplete="username" autocapitalize="none"
+                    spellcheck="false" maxlength="254" />
+                </label>
+                <label><span data-i18n="password"></span>
+                  <input required type="password" name="password" autocomplete="new-password"
+                    minlength="8" maxlength="128" />
+                </label>
+                <button class="primary" data-i18n="linkButton"></button>
+              </form>
+            </section>
+            <p id="session">
+              <span id="login-name"></span>
+              <button id="logout" class="link" data-i18n="logout"></button>
+            </p>
+          </section>
         </div>
-        <div id="podium" hidden></div>
-        <p id="today" hidden></p>
-        <div id="tools" hidden>
-          <label class="search">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" /><path d="m16 16 5 5" /></svg>
-            <input id="search" type="search" placeholder="Pretraži učesnika…" aria-label="Pretraži učesnika" autocomplete="off" />
-          </label>
-          <div id="sort" class="switch" role="group" aria-label="Sortiraj po">
-            <button data-key="total" aria-pressed="true">Ukupno</button>
-            <button data-key="today" aria-pressed="false">Danas</button>
-            <button data-key="wins" aria-pressed="false">Pobjede</button>
-          </div>
+
+        <div class="main">
+          <section id="ranking" aria-labelledby="rankingTitle">
+            <div class="heading">
+              <h2 id="rankingTitle" data-i18n="ranking"></h2>
+              <label class="period">
+                <span class="sr" data-i18n="periodLabel"></span>
+                <select id="period"></select>
+              </label>
+            </div>
+            <p class="note" data-i18n="anonNote"></p>
+            <dl id="overview" hidden>
+              <div><dd id="ovPeople"></dd><dt data-i18n="ovPeople"></dt></div>
+              <div><dd id="ovPages"></dd><dt data-i18n="ovPages"></dt></div>
+              <div id="ovTodayBox"><dd id="ovToday"></dd><dt data-i18n="ovToday"></dt></div>
+            </dl>
+            <div id="board" hidden>
+              <div id="sort" class="row labels" role="group" data-i18n-aria-label="sortLabel"></div>
+              <ol id="rows"></ol>
+            </div>
+            <p id="empty" class="empty" hidden></p>
+            <button id="more" class="quiet" hidden></button>
+          </section>
+
+          <section id="calendar" aria-labelledby="calendarTitle" hidden>
+            <h2 id="calendarTitle"></h2>
+            <ol id="days"></ol>
+            <p class="note" id="legend" hidden><span class="mark" aria-hidden="true">✦</span> <span data-i18n="legend"></span></p>
+          </section>
+
+          <section id="titles" aria-labelledby="titlesTitle">
+            <h2 id="titlesTitle" data-i18n="titles"></h2>
+            <dl id="awards"></dl>
+            <div id="winners" hidden>
+              <h3 data-i18n="monthWinners"></h3>
+              <dl id="champions"></dl>
+            </div>
+          </section>
         </div>
-        <div class="card board">
-          <div class="row labels">
-            <span>Učesnik</span><span>Danas</span><span>Ukupno</span><span>Pobjede</span>
-          </div>
-          <div id="rows"></div>
-          <div id="empty" hidden>
-            <svg aria-hidden="true"><use href="#book" /></svg>
-            <p role="status"></p>
-          </div>
-        </div>
-      </section>
-      <section class="titles" aria-labelledby="titles">
-        <h2 id="titles"><svg aria-hidden="true"><use href="#medal" /></svg>Titule</h2>
-        <div id="awards">
-          <article class="card">
-            <h3><svg aria-hidden="true"><use href="#sun" /></svg>Najviše u jednom danu</h3>
-            <ul id="record"></ul>
-          </article>
-          <article class="card">
-            <h3><svg aria-hidden="true"><use href="#cup" /></svg>Najviše dnevnih pobjeda</h3>
-            <ul id="mostWins"></ul>
-          </article>
-          <article class="card">
-            <h3><svg aria-hidden="true"><use href="#book" /></svg>Najviše ukupno</h3>
-            <ul id="mostPages"></ul>
-          </article>
-        </div>
-      </section>
-    </div>
-    <footer>Vrijeme u Beču <span>✦</span> Osvježavanje svakih 30 s</footer>
-  </main>
-  <dialog aria-labelledby="rulesTitle">
-    <h2 id="rulesTitle"><svg aria-hidden="true"><use href="#book" /></svg>Pravila takmičenja</h2>
-    <p>
-      Od 15. do 29. decembra 2026. po vremenu u Beču upiši od 1 do 604 stranice
-      po unosu. Možeš unositi više puta dnevno i poništiti posljednji unos istog
-      dana. Jedna hatma ima 604 stranice.
-    </p>
-    <p>
-      U ponoć svi s najvećim dnevnim zbirom dobijaju po jednu pobjedu. Dan bez
-      unosa nema pobjednika. Titule se mogu dijeliti.
-    </p>
-    <p>
-      Svi s linkom vide ime i rezultate. Koristi nadimak ako želiš. Na drugom
-      uređaju prijavi se korisničkim imenom i lozinkom. Ako ih još nemaš,
-      postavi ih na svom profilu prije brisanja podataka preglednika.
-    </p>
-    <form method="dialog"><button>Zatvori</button></form>
+      </div>
+      <footer data-i18n="footer"></footer>
+    </main>
+  </div>
+
+  <dialog id="rulesDialog" aria-labelledby="rulesTitle">
+    <h2 id="rulesTitle" data-i18n="rulesTitle"></h2>
+    <p data-i18n="rules1"></p>
+    <p data-i18n="rules2"></p>
+    <p data-i18n="rules3"></p>
+    <p data-i18n="rules4"></p>
+    <p data-i18n="rules5"></p>
+    <form method="dialog"><button class="primary" data-i18n="close"></button></form>
   </dialog>
   <div id="message" role="status"></div>
+  <noscript>Za ovu stranicu je potreban JavaScript. Für diese Seite wird JavaScript benötigt.</noscript>
 </body>
 </html>
