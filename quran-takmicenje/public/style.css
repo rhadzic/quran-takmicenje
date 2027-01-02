@@ -590,12 +590,6 @@ label > span {
   font-size: 0.9375rem;
   line-height: 1.45;
 }
-#shareMessage b {
-  display: block;
-  margin-top: 4px;
-  color: var(--green);
-  font-weight: 600;
-}
 #networks {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
