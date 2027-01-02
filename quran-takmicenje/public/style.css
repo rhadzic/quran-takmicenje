@@ -958,3 +958,39 @@ dialog a,
 #installSteps {
   margin-top: 12px;
 }
+
+/* Prijava preko Googlea: bijelo dugme s Googleovim znakom, po njihovim pravilima. */
+#google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  background: white;
+  border-color: #747775;
+  color: #1f1f1f;
+}
+#google:hover {
+  background: #f3f4f1;
+}
+#google svg {
+  flex: none;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+/* Prozor s pristankom počinje od naslova, a ne od linka u tekstu. */
+dialog h2:focus {
+  outline: none;
+}

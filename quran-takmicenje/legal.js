@@ -50,7 +50,7 @@ const documents = {
         [
           "ul",
           [
-            "Nalog: tvoj email i lozinka. Lozinka se čuva samo kao kontrolna vrijednost (scrypt) i niko je ne može pročitati.",
+            "Nalog: tvoj email i lozinka. Lozinka se čuva samo kao kontrolna vrijednost (scrypt) i niko je ne može pročitati. Ko se prijavljuje preko Googlea, kod nas nema lozinku.",
             "Upisi: datum i broj stranica svakog upisa.",
             "Prijava: nasumičan ključ prijave. Stoji u tvom pregledniku, a kod nas je sačuvana samo njegova kontrolna vrijednost.",
             "Pristanak: vrijeme kada si dao ili dala pristanak.",
@@ -86,6 +86,11 @@ const documents = {
         [
           "p",
           "Stranica ne postavlja kolačiće i ne učitava fontove ni skripte s tuđih servera. U memoriji tvog preglednika stoje samo odabrani jezik, ključ prijave, oznaka da ovdje već imaš nalog, oznaka da si sakrio ili sakrila uputu za početni ekran i kopija fajlova stranice, da se otvara kao aplikacija i bez mreže. To je tehnički neophodno za rad stranice.",
+        ],
+        ["h2", "Prijava preko Googlea"],
+        [
+          "p",
+          "Prijava preko Googlea je dobrovoljna; nalog možeš otvoriti i emailom i lozinkom. Tek kad dodirneš „Nastavi preko Googlea”, preglednik te vodi na Google (za korisnike u Evropi: Google Ireland Limited). Google pri tome saznaje da se prijavljuješ na ovu stranicu i obrađuje podatke po svojim pravilima. Nama Google potvrđuje tvoju email adresu i broj tvog Google naloga; ime i sliku ne tražimo, a tvoju lozinku nikad ne saznajemo. Čuvamo samo email, kao i kod registracije lozinkom. Dok prijava traje, u pregledniku stoji kratkotrajna oznaka tog pokušaja, koja se briše pri povratku. Prije toga se na stranicu ne učitava ništa Googleovo.",
         ],
         ["h2", "Dijeljenje"],
         [
@@ -148,7 +153,7 @@ const documents = {
         [
           "ul",
           [
-            "Konto: deine E-Mail-Adresse und dein Passwort. Das Passwort wird nur als Prüfwert (scrypt) gespeichert und kann von niemandem gelesen werden.",
+            "Konto: deine E-Mail-Adresse und dein Passwort. Das Passwort wird nur als Prüfwert (scrypt) gespeichert und kann von niemandem gelesen werden. Wer sich mit Google anmeldet, hat bei uns kein Passwort.",
             "Einträge: Datum und Seitenzahl jedes Eintrags.",
             "Anmeldung: ein zufälliger Sitzungsschlüssel. Er liegt in deinem Browser; bei uns ist nur sein Prüfwert gespeichert.",
             "Einwilligung: der Zeitpunkt, zu dem du eingewilligt hast.",
@@ -184,6 +189,11 @@ const documents = {
         [
           "p",
           "Die Seite setzt keine Cookies und lädt keine Schriften oder Skripte von fremden Servern. Im Speicher deines Browsers liegen nur die gewählte Sprache, dein Sitzungsschlüssel, ein Merker, dass du hier schon ein Konto hast, ein Merker, dass du den Hinweis zum Startbildschirm ausgeblendet hast, und eine Kopie der Seitendateien, damit sich die Seite wie eine App und auch ohne Netz öffnet. Das ist für den Betrieb technisch notwendig.",
+        ],
+        ["h2", "Anmeldung mit Google"],
+        [
+          "p",
+          "Die Anmeldung mit Google ist freiwillig; du kannst ein Konto auch mit E-Mail und Passwort anlegen. Erst wenn du auf „Weiter mit Google“ tippst, leitet dich dein Browser zu Google weiter (für Nutzer in Europa: Google Ireland Limited). Google erfährt dabei, dass du dich auf dieser Seite anmeldest, und verarbeitet Daten nach seinen eigenen Regeln. Google bestätigt uns deine E-Mail-Adresse und die Kennnummer deines Google-Kontos; Namen und Bild fragen wir nicht ab, dein Passwort erfahren wir nie. Gespeichert wird nur die E-Mail-Adresse, wie bei der Registrierung mit Passwort. Während der Anmeldung liegt im Browser ein kurzlebiger Merker für diesen Versuch, der bei der Rückkehr gelöscht wird. Vorher wird nichts von Google in die Seite geladen.",
         ],
         ["h2", "Teilen"],
         [

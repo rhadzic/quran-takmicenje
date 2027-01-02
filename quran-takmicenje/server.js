@@ -10,6 +10,7 @@ import {
 } from "./competition.js";
 import { texts } from "./public/i18n.js";
 import { legalPage } from "./legal.js";
+import { GOOGLE_CLIENT_ID, googleSignIn } from "./google.js";
 
 const hash = (s) => createHash("sha256").update(s).digest("hex");
 const newToken = () => randomBytes(32).toString("hex");
@@ -94,7 +95,11 @@ async function migrate(db) {
     ON qt_sessions(person)`);
 }
 
-export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } = {}) {
+export async function createApp(
+  db,
+  now = () => new Date(),
+  { cacheMs = 5000, google = null } = {},
+) {
   await migrate(db);
 
   // Rang-lista je ista za sve, pa se kratko pamti i obnavlja nakon svakog unosa.
@@ -245,6 +250,7 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
       lang,
       title: texts[lang].title,
       brand: texts[lang].brand,
+      google: google?.clientId ?? "",
       description: asked
         ? texts[lang].ogDescription
         : texts.bs.ogDescription + " " + texts.de.ogDescription,
@@ -319,6 +325,44 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
     ]);
     res.json({ token });
   });
+  // Prijava preko Googlea: Google potvrđuje email, pa lozinka ne treba. Ko već
+  // ima nalog s tim emailom, ulazi u njega; novi nalog nastaje tek uz pristanak.
+  app.post("/api/google", rateLimit(loginLimit), async (req, res) => {
+    if (!google) return res.status(404).json({ error: "bad_request" });
+    let proof;
+    try {
+      proof = await google.verify(req.body?.credential, req.body?.nonce);
+    } catch (error) {
+      if (error.unavailable) return res.status(503).json({ error: "unavailable" });
+      return res.status(401).json({ error: "google_failed" });
+    }
+    const token = newToken();
+    const { rows } = await db.query("SELECT id FROM qt_people WHERE username_key=$1", [
+      proof.email,
+    ]);
+    // Nije greška, pa se ne broji u neuspjele pokušaje: stranica pita za pristanak.
+    if (!rows.length && req.body.consent !== true) return res.json({ consent: "required" });
+    // Jedna Googleova potvrda otvara najviše jednu prijavu.
+    if (!proof.spend()) return res.status(401).json({ error: "google_failed" });
+    if (rows.length)
+      await db.query("INSERT INTO qt_sessions(person,token_hash) VALUES($1,$2)", [
+        rows[0].id,
+        hash(token),
+      ]);
+    else {
+      await db.query(
+        `WITH joined AS (
+           INSERT INTO qt_people(secret,username_key,consent_at) VALUES($1,$2,now())
+           ON CONFLICT (username_key) DO UPDATE SET username_key=excluded.username_key
+           RETURNING id
+         )
+         INSERT INTO qt_sessions(person,token_hash) SELECT id,$3 FROM joined`,
+        [hash(newToken()), proof.email, hash(token)],
+      );
+      version++;
+    }
+    res.json({ token });
+  });
   app.use("/api", async (req, res, next) => {
     const auth = req.get("Authorization");
     if (!auth) return next();
@@ -345,12 +389,14 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
   // Stari profil vezan samo za preglednik ovdje dobija email i lozinku.
   app.post("/api/credentials", rateLimit(loginLimit), async (req, res) => {
     if (!req.person) return res.status(401).json({ error: "login_required" });
-    if (req.person.hasLogin) return res.status(409).json({ error: "already_set" });
+    // Nalog s emailom (i onaj otvoren preko Googlea) svoj email ne mijenja ovdje.
+    if (req.person.hasLogin || req.person.login)
+      return res.status(409).json({ error: "already_set" });
     const { email, password, error } = credentials(req.body);
     if (error) return res.status(400).json({ error });
     const { rows } = await db.query(
       `UPDATE qt_people SET username_key=$1,password_hash=$2
-       WHERE id=$3 AND password_hash IS NULL RETURNING id`,
+       WHERE id=$3 AND password_hash IS NULL AND username_key IS NULL RETURNING id`,
       [email, await hashPassword(password), req.person.id],
     );
     if (!rows.length) return res.status(409).json({ error: "already_set" });
@@ -603,6 +649,9 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     connectionTimeoutMillis: 5000,
   });
   db.on("error", (err) => console.error("Postgres pool", err.code));
-  const app = await createApp(db);
+  const clientId = process.env.GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID;
+  const app = await createApp(db, undefined, {
+    google: clientId ? googleSignIn({ clientId }) : null,
+  });
   app.listen(process.env.PORT || 3000, "0.0.0.0");
 }

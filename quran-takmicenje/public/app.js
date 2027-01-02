@@ -33,7 +33,9 @@ let state,
   refreshTimer,
   clockTimer,
   toastTimer,
-  rotation = 0;
+  rotation = 0,
+  // Googleova potvrda za email koji ovdje još nema nalog: čeka pristanak.
+  googleWaiting = null;
 
 // ---------- Jezik ----------
 
@@ -99,6 +101,7 @@ function applyTexts() {
   showError(lastError);
   updateAddButton();
   updateShare();
+  syncConsent();
 }
 
 function setLang(next) {
@@ -177,7 +180,7 @@ class ApiError extends Error {
 }
 async function api(path, method = "GET", body) {
   const headers = { "Content-Type": "application/json" };
-  const token = path === "login" || path === "join" ? null : stored("nurToken");
+  const token = ["login", "join", "google"].includes(path) ? null : stored("nurToken");
   if (token) headers.Authorization = "Bearer " + token;
   const res = await fetch("/api/" + path, {
     method,
@@ -285,7 +288,8 @@ function renderMember(s) {
       ? t("gapLead")
       : t("gapNext", { n: number.format(me.above - me.month + 1) });
 
-  $("link").hidden = me.hasLogin;
+  // Email i lozinku dodaje samo stari profil bez emaila, ne nalog otvoren preko Googlea.
+  $("link").hidden = me.hasLogin || !!me.login;
   $("login-name").textContent = me.login ?? "";
 }
 
@@ -557,19 +561,26 @@ function render(s) {
   $("member").hidden = !s.me;
   if (s.me) renderMember(s);
   else renderIntro(s);
-  // Raniji nalog bez pristanka: prvo pristanak, pa sve ostalo.
-  const ask = !!s.me && !s.me.consent;
-  if (ask && !$("consentDialog").open) {
-    $("consentError").textContent = "";
-    $("consentDialog").showModal();
-    $("consentDialog").scrollTop = 0;
-  } else if (!ask && $("consentDialog").open) $("consentDialog").close();
+  syncConsent();
   if (!s.me && $("deleteDialog").open) $("deleteDialog").close();
   tick();
   renderRanking(s);
   renderCalendar(s);
   renderTitles(s);
   updateShare();
+}
+
+// Pristanak traže raniji nalog bez pristanka i novi nalog preko Googlea.
+function syncConsent() {
+  const dialog = $("consentDialog");
+  const ask = !!googleWaiting || (!!state?.me && !state.me.consent);
+  $("consentIntro").textContent = t(googleWaiting ? "consentNew" : "consentIntro");
+  $("consentNo").textContent = t(googleWaiting ? "cancel" : "logout");
+  if (ask && !dialog.open) {
+    $("consentError").textContent = "";
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  } else if (!ask && dialog.open) dialog.close();
 }
 
 // ---------- Radnje ----------
@@ -642,14 +653,102 @@ for (const path of ["join", "login", "credentials"]) {
 // Pristanak se ne može preskočiti: ili ga daš, ili se odjaviš.
 $("consentDialog").addEventListener("cancel", (e) => e.preventDefault());
 $("consentYes").onclick = async () => {
+  $("consentYes").disabled = true;
   try {
-    await api("consent", "POST");
-    await refresh();
+    if (googleWaiting) await googleLogin(googleWaiting, true);
+    else {
+      await api("consent", "POST");
+      await refresh();
+    }
   } catch (e) {
-    $("consentError").textContent = errorText(e instanceof ApiError ? e.code : "network");
+    if (googleWaiting && e instanceof ApiError && e.code === "google_failed") {
+      // Googleova potvrda je istekla dok je prozor stajao otvoren: prijava ide ispočetka.
+      googleWaiting = null;
+      syncConsent();
+      report(e);
+    } else
+      $("consentError").textContent = errorText(e instanceof ApiError ? e.code : "network");
+  } finally {
+    $("consentYes").disabled = false;
   }
 };
-$("consentNo").onclick = () => $("logout").click();
+$("consentNo").onclick = () => {
+  if (!googleWaiting) return $("logout").click();
+  // Bez pristanka se ne otvara nalog i ništa se ne čuva.
+  googleWaiting = null;
+  syncConsent();
+};
+
+// ---------- Prijava preko Googlea ----------
+
+// Dugme vodi na Google i vraća ovamo s Googleovom potvrdom u adresi. Na
+// stranicu se ne učitava ništa Googleovo.
+const googleClient = document.documentElement.dataset.google;
+$("googleBox").hidden = !googleClient;
+$("google").onclick = () => {
+  const nonce = [...crypto.getRandomValues(new Uint8Array(16))]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  try {
+    // Oznaka po kojoj se pri povratku prepoznaje ovaj pokušaj prijave. Ko je
+    // već označio pristanak u registraciji, ne pita se drugi put.
+    sessionStorage.nurGoogle = JSON.stringify({
+      nonce,
+      consent: !$("join").hidden && $("join").elements.consent.checked,
+    });
+  } catch {
+    return showError("google_failed");
+  }
+  location.assign(
+    "https://accounts.google.com/o/oauth2/v2/auth?" +
+      new URLSearchParams({
+        client_id: googleClient,
+        redirect_uri: location.origin + "/",
+        response_type: "id_token",
+        scope: "openid email",
+        nonce,
+        state: nonce,
+        hl: lang,
+      }),
+  );
+};
+async function googleLogin(proof, consent) {
+  const answer = await api("google", "POST", { ...proof, consent });
+  if (!answer.token) {
+    // Za ovaj email još nema naloga: otvara se tek uz pristanak.
+    googleWaiting = proof;
+    return syncConsent();
+  }
+  googleWaiting = null;
+  localStorage.nurToken = answer.token;
+  localStorage.nurKnown = "1";
+  await refresh();
+}
+// Povratak s Googlea: potvrda stoji iza znaka # i odmah se sklanja iz adrese.
+async function googleReturn() {
+  const back = new URLSearchParams(location.hash.slice(1));
+  if (!back.has("state") || !(back.has("id_token") || back.has("error"))) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  let saved;
+  try {
+    saved = JSON.parse(sessionStorage.nurGoogle);
+    sessionStorage.removeItem("nurGoogle");
+  } catch {}
+  // Ko na Googleu odustane, vraća se bez poruke.
+  if (back.get("error") === "access_denied") return;
+  try {
+    if (!saved || saved.nonce !== back.get("state") || !back.has("id_token"))
+      throw new ApiError("google_failed");
+    await googleLogin(
+      { credential: back.get("id_token"), nonce: saved.nonce },
+      saved.consent === true,
+    );
+  } catch (e) {
+    // Prvo osvježi, da poruku ne izbriše učitavanje koje je još u toku.
+    await refresh();
+    report(e);
+  }
+}
 
 $("deleteAccount").onclick = () => {
   $("deleteForm").reset();
@@ -657,6 +756,8 @@ $("deleteAccount").onclick = () => {
   $("deletePassword").hidden = !state?.me?.hasLogin;
   $("deleteDialog").showModal();
   $("deleteDialog").scrollTop = 0;
+  // Bez polja za lozinku prvo dugme bi bilo brisanje: fokus ide na odustajanje.
+  if (!state?.me?.hasLogin) $("deleteCancel").focus();
 };
 $("deleteCancel").onclick = () => $("deleteDialog").close();
 $("deleteForm").onsubmit = async (e) => {
@@ -962,6 +1063,7 @@ function enter(choice) {
   if (first) {
     chooseLogin(!!stored("nurKnown"));
     syncVisibility();
+    googleReturn();
   }
 }
 for (const button of document.querySelectorAll("[data-lang]"))

@@ -25,6 +25,14 @@ Aplikacija u kojoj učesnici svaki dan upisuju proučene stranice Kur’ana, da 
 - **Mjesečna pobjeda:** kad mjesec završi, dobija je svako ko u njemu ima najviše stranica. Izjednačeni dijele pobjedu.
 - **Pobjednik godine:** kad godina završi, isto vrijedi za cijelu godinu.
 
+## Prijava preko Googlea
+
+- Uz email i lozinku postoji dugme „Nastavi preko Googlea”. Vodi na Google i vraća na stranicu s Googleovom potvrdom emaila; na stranicu se ne učitava ništa Googleovo.
+- Server potvrdu provjerava sam (`google.js`): Googleov potpis, da je izdana ovoj stranici, da nije istekla i da pripada baš tom pokušaju prijave. Jedna potvrda otvara najviše jednu prijavu.
+- Ko već ima nalog s tim emailom, ulazi u njega. Novi nalog nastaje tek uz pristanak i nema lozinku.
+- Uključuje se javnom oznakom stranice kod Googlea (OAuth Client ID, vrsta „Web application”): u `google.js` ili varijablom `GOOGLE_CLIENT_ID`. Bez nje dugmeta nema. Tajni ključ (client secret) se ne koristi.
+- Kod Googlea pod „Authorized redirect URIs” mora stajati tačna adresa stranice s kosom crtom na kraju, npr. `https://ramadan-2027-production.up.railway.app/`.
+
 ## Aplikacija na početnom ekranu
 
 - Stranica se može dodati na početni ekran iPhonea i Androida i tada se otvara u svom prozoru, bez adresne trake.
