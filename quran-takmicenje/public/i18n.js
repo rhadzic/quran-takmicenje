@@ -28,8 +28,6 @@ export const texts = {
     email: "Email",
     emailExample: "ime.prezime@gmail.com",
     password: "Lozinka",
-    joinHint:
-      "Lozinka ima najmanje 8 znakova. Email ne potvrđuješ, ali ga upiši tačno: njime se prijavljuješ na svakom uređaju. Lozinku ne možemo vratiti, zato je zapamti.",
     joinButton: "Registruj se",
     loginButton: "Prijavi se",
     anonNote: "Rang-lista je anonimna. Drugi ne vide tvoj email ni tvoje ime.",
@@ -77,9 +75,10 @@ export const texts = {
     shareInstagramNote:
       "Poruka s linkom je kopirana. Zalijepi je u Instagram poruku, ili podijeli sliku ispod kao story.",
     shareText:
-      "Priprema za ramazan 2027: učimo Kur’an svaki dan, da ramazan dočekamo s navikom. Pridruži se:",
+      "Priprema za ramazan 2027: učimo Kur’an svaki dan, da ramazan dočekamo s navikom.",
     shareTextCount:
-      "Još {n} {label}! Učimo Kur’an svaki dan, da ga dočekamo s navikom i da jedni druge motivišemo. Pridruži se:",
+      "Još {n} {label}! Učimo Kur’an svaki dan, da ga dočekamo s navikom i da jedni druge motivišemo.",
+    shareJoin: "Pridruži se:",
     storyTitle: "Slika za story i status",
     storyHint:
       "Za Instagram story ili WhatsApp status. Link se pritom kopira, pa ga dodaj kao naljepnicu „Link”.",
@@ -221,8 +220,6 @@ export const texts = {
     email: "E-Mail",
     emailExample: "vorname.nachname@gmail.com",
     password: "Passwort",
-    joinHint:
-      "Das Passwort hat mindestens 8 Zeichen. Die E-Mail musst du nicht bestätigen, gib sie aber genau ein: Mit ihr meldest du dich auf jedem Gerät an. Das Passwort können wir nicht zurücksetzen, merk es dir gut.",
     joinButton: "Registrieren",
     loginButton: "Anmelden",
     anonNote: "Die Rangliste ist anonym. Andere sehen weder deine E-Mail noch deinen Namen.",
@@ -270,9 +267,10 @@ export const texts = {
     shareInstagramNote:
       "Nachricht mit Link kopiert. Füg sie in eine Instagram-Nachricht ein oder teil das Bild unten als Story.",
     shareText:
-      "Vorbereitung auf den Ramadan 2027: Wir lesen jeden Tag Koran, damit wir den Ramadan mit einer festen Gewohnheit beginnen. Mach mit:",
+      "Vorbereitung auf den Ramadan 2027: Wir lesen jeden Tag Koran, damit wir den Ramadan mit einer festen Gewohnheit beginnen.",
     shareTextCount:
-      "Noch {n} {label}! Wir lesen jeden Tag Koran, damit wir ihn mit einer festen Gewohnheit beginnen und einander motivieren. Mach mit:",
+      "Noch {n} {label}! Wir lesen jeden Tag Koran, damit wir ihn mit einer festen Gewohnheit beginnen und einander motivieren.",
+    shareJoin: "Mach mit:",
     storyTitle: "Bild für Story und Status",
     storyHint:
       "Für die Instagram-Story oder den WhatsApp-Status. Der Link wird dabei kopiert: Füg ihn als Link-Sticker hinzu.",

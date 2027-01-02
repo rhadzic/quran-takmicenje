@@ -725,8 +725,9 @@ function updateShare() {
   const text = shareText();
   const link = encodeURIComponent(url);
   const words = encodeURIComponent(text);
-  const message = encodeURIComponent(text + " " + url);
-  $("shareMessage").replaceChildren(text + " ", node("b", url));
+  // Na stranici se vidi samo poruka. Poziv i link dodaju se tek u ono što se šalje.
+  const message = encodeURIComponent(text + " " + t("shareJoin") + " " + url);
+  $("shareMessage").textContent = text;
   $("shareWhatsapp").href = "https://wa.me/?text=" + message;
   $("shareViber").href = "viber://forward?text=" + message;
   $("shareTelegram").href = "https://t.me/share/url?url=" + link + "&text=" + words;
@@ -821,14 +822,16 @@ $("storyShare").hidden = !navigator.canShare?.({
   files: [new File([""], "ramazan-2027.png", { type: "image/png" })],
 });
 $("shareNative").onclick = () =>
-  navigator.share({ title: t("title"), text: shareText(), url: shareUrl() }).catch(() => {});
+  navigator
+    .share({ title: t("title"), text: shareText() + " " + t("shareJoin"), url: shareUrl() })
+    .catch(() => {});
 $("shareCopy").onclick = async () => {
   await copy(shareUrl());
   toast(t("shareCopied"));
 };
 // Instagram nema dijeljenje linkom: poruka se kopira, a Instagram se otvara u novoj kartici.
 $("shareInstagram").onclick = () => {
-  copy(shareText() + " " + shareUrl());
+  copy(shareText() + " " + t("shareJoin") + " " + shareUrl());
   $("shareNote").textContent = t("shareInstagramNote");
 };
 $("storyShare").onclick = async () => {
