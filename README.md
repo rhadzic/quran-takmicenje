@@ -1,6 +1,6 @@
 # Priprema za ramazan 2027
 
-Aplikacija u kojoj učesnici svaki dan upisuju pročitane stranice Kur’ana, da ramazan dočekaju s navikom učenja, i prate anonimnu rang-listu. Dostupna je na bosanskom i njemačkom jeziku. Koristi Node.js 22+, Express i PostgreSQL. Klijent nema korak izgradnje.
+Aplikacija u kojoj učesnici svaki dan upisuju proučene stranice Kur’ana, da ramazan dočekaju s navikom učenja, i prate anonimnu rang-listu. Dostupna je na bosanskom i njemačkom jeziku. Koristi Node.js 22+, Express i PostgreSQL. Klijent nema korak izgradnje.
 
 ## Ramazan
 
@@ -11,13 +11,16 @@ Aplikacija u kojoj učesnici svaki dan upisuju pročitane stranice Kur’ana, da
 
 ## Dijeljenje
 
-- Dio „Pozovi druge” ima dugmad za WhatsApp, Facebook i kopiranje linka. Na telefonu se dodaju Viber i sistemsko dijeljenje, koje nudi i Instagram, Telegram i ostale aplikacije.
+- Dio „Pozovi druge” pokazuje poruku koja se šalje i dugmad za WhatsApp, Telegram, Instagram, Facebook, X, LinkedIn, e-mail i kopiranje linka. Na telefonu se dodaju Viber, Messenger, SMS i sistemsko dijeljenje.
+- Instagram nema dijeljenje linkom, pa dugme kopira poruku i otvara Instagram. Za story i status stranica crta sliku s brojem dana do ramazana, koja se može podijeliti ili preuzeti.
+- Ikone mreža su iz zbirke Simple Icons (CC0).
 - Link nosi jezik (`?lang=bs` ili `?lang=de`), pa su naslov i opis u pregledu poruke na tom jeziku. Sliku pregleda daje `quran-takmicenje/public/og.png`.
 
 ## Pravila
 
 - Upisuje se od 1.1.2027., mjesec po mjesec. Dan i mjesec računaju se po vremenu u Beču (Europe/Vienna).
-- Unos je od 1 do 604 stranice, najviše 604 dnevno. Posljednji današnji unos može se poništiti.
+- Važan je samo broj stranica. Ne mora se učiti redom niti završiti hatma: iste stranice mogu se učiti više puta, i svaki put se broje.
+- Može se upisati više puta dnevno, a posljednji današnji unos može se poništiti. Stranica ne spominje nikakvu granicu; u kodu postoji samo tiha gornja granica po danu (`PAGES`), protiv greške u kucanju.
 - **Dnevna pobjeda:** u ponoć je dobija svako ko tog dana ima najviše stranica. Dan bez unosa nema pobjednika.
 - **Mjesečna pobjeda:** kad mjesec završi, dobija je svako ko u njemu ima najviše stranica. Izjednačeni dijele pobjedu.
 - **Pobjednik godine:** kad godina završi, isto vrijedi za cijelu godinu.

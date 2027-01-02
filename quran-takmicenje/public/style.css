@@ -252,10 +252,10 @@ input::placeholder {
 }
 .medallion {
   position: relative;
-  width: min(58vw, 34vh, 240px);
   aspect-ratio: 1;
   container-type: inline-size;
 }
+#gate .medallion { width: min(58vw, 34vh, 240px); }
 .hilal {
   display: block;
   width: 100%;
@@ -265,8 +265,9 @@ input::placeholder {
 .hilal .lit { fill: var(--leaf); }
 .hilal .dark { fill: var(--card); }
 /* Broj stoji u tamnom krugu mlađaka. */
-#gateNumber {
+.medallion b {
   position: absolute;
+  color: var(--on-card);
   left: 44%;
   top: 45%;
   font: 800 38cqw/1 var(--display);
@@ -459,44 +460,22 @@ label > span {
   font-weight: 600;
 }
 #untilLine:empty { display: none; }
-.today .hatma {
+.today.plain { grid-template-columns: minmax(0, 1fr); }
+.today .moonbox {
   grid-column: 2;
   grid-row: 1 / span 2;
   color: var(--on-card-muted);
   font-size: 0.75rem;
-  line-height: 1.35;
+  line-height: 1.3;
   text-align: center;
 }
-.hatma .rose {
-  display: block;
-  width: 116px;
-  height: 116px;
-  margin-bottom: 4px;
-  color: var(--on-card);
+.moonbox .medallion {
+  width: 104px;
+  margin: 0 auto 6px;
 }
-#hatmaTitle {
-  color: var(--on-card);
-  font-weight: 600;
-}
-.rose path {
-  stroke-width: 1;
-  opacity: 0.4;
-}
-.rose path.on, .rose path.part {
-  fill: var(--leaf);
-  stroke: var(--leaf);
-  opacity: 1;
-}
-.rose path.part { fill-opacity: 0.35; }
-.rose text {
-  fill: currentColor;
-  stroke: none;
-  font: 700 19px var(--display);
-  font-variant-numeric: lining-nums;
-}
-.rose.pulse { animation: pulse 0.7s ease; }
+.count b.pulse { animation: pulse 0.7s ease; }
 @keyframes pulse {
-  40% { transform: scale(1.07) rotate(6deg); }
+  40% { transform: scale(1.1); }
 }
 .count {
   display: flex;
@@ -513,6 +492,13 @@ label > span {
   letter-spacing: -0.02em;
 }
 .count span { font-size: 1.0625rem; }
+#totalLine {
+  margin-top: 8px;
+  color: var(--on-card-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+#add .caption { margin-top: 0; }
 #nudge {
   margin-top: 14px;
   color: var(--on-card-muted);
@@ -595,15 +581,110 @@ label > span {
 #link { margin-top: 20px; }
 #link h2, #share h2 { font-size: 1.25rem; }
 #link .hint, #share .hint { margin-top: 6px; }
+/* Poruka koja se šalje, kao balon u razgovoru. */
+#shareMessage {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--green-soft);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+#shareMessage b {
+  display: block;
+  margin-top: 4px;
+  color: var(--green);
+  font-weight: 600;
+}
+#networks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 4px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.net {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+.net i {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--tile);
+}
+.net svg {
+  width: 24px;
+  height: 24px;
+  fill: #fff;
+  stroke: none;
+}
+.net.plain i { background: var(--green-soft); }
+.net.plain svg {
+  fill: none;
+  stroke: var(--green);
+}
+.whatsapp { --tile: #25d366; }
+.viber { --tile: #7360f2; }
+.telegram { --tile: #26a5e4; }
+.instagram {
+  --tile: radial-gradient(circle at 30% 107%, #fdf497 0 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%);
+}
+.facebook { --tile: #0866ff; }
+.messenger { --tile: linear-gradient(45deg, #0a7cff, #a334fa 60%, #ff5c87); }
+.x { --tile: #000; }
+.x i { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22); }
+.linkedin { --tile: #0a66c2; }
+#shareNote {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+#shareNote:empty { display: none; }
+#story {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+#storyCanvas {
+  display: block;
+  width: 88px;
+  height: auto;
+  border-radius: 10px;
+}
+#story .hint { margin-top: 4px; }
 .sharing {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 10px;
 }
-.sharing .primary {
+.sharing .primary, .sharing .quiet {
   min-height: 40px;
-  padding: 6px 18px;
+  padding: 6px 16px;
   border-radius: 999px;
   font-size: 0.875rem;
 }
@@ -897,11 +978,5 @@ dialog form {
   .row {
     grid-template-columns: 40px minmax(0, 1fr) repeat(var(--cols), 84px);
     column-gap: 8px;
-  }
-}
-@media (min-width: 900px) and (min-height: 780px) {
-  .side {
-    position: sticky;
-    top: 20px;
   }
 }
