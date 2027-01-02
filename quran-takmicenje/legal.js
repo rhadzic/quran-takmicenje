@@ -85,7 +85,7 @@ const documents = {
         ["h2", "Kolačići i memorija preglednika"],
         [
           "p",
-          "Stranica ne postavlja kolačiće i ne učitava fontove ni skripte s tuđih servera. U lokalnoj memoriji tvog preglednika stoje samo odabrani jezik, ključ prijave i oznaka da ovdje već imaš nalog. To je tehnički neophodno za rad stranice.",
+          "Stranica ne postavlja kolačiće i ne učitava fontove ni skripte s tuđih servera. U memoriji tvog preglednika stoje samo odabrani jezik, ključ prijave, oznaka da ovdje već imaš nalog, oznaka da si sakrio ili sakrila uputu za početni ekran i kopija fajlova stranice, da se otvara kao aplikacija i bez mreže. To je tehnički neophodno za rad stranice.",
         ],
         ["h2", "Dijeljenje"],
         [
@@ -183,7 +183,7 @@ const documents = {
         ["h2", "Cookies und Speicher im Browser"],
         [
           "p",
-          "Die Seite setzt keine Cookies und lädt keine Schriften oder Skripte von fremden Servern. Im lokalen Speicher deines Browsers liegen nur die gewählte Sprache, dein Sitzungsschlüssel und ein Merker, dass du hier schon ein Konto hast. Das ist für den Betrieb technisch notwendig.",
+          "Die Seite setzt keine Cookies und lädt keine Schriften oder Skripte von fremden Servern. Im Speicher deines Browsers liegen nur die gewählte Sprache, dein Sitzungsschlüssel, ein Merker, dass du hier schon ein Konto hast, ein Merker, dass du den Hinweis zum Startbildschirm ausgeblendet hast, und eine Kopie der Seitendateien, damit sich die Seite wie eine App und auch ohne Netz öffnet. Das ist für den Betrieb technisch notwendig.",
         ],
         ["h2", "Teilen"],
         [

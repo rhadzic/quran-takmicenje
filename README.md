@@ -25,6 +25,13 @@ Aplikacija u kojoj učesnici svaki dan upisuju proučene stranice Kur’ana, da 
 - **Mjesečna pobjeda:** kad mjesec završi, dobija je svako ko u njemu ima najviše stranica. Izjednačeni dijele pobjedu.
 - **Pobjednik godine:** kad godina završi, isto vrijedi za cijelu godinu.
 
+## Aplikacija na početnom ekranu
+
+- Stranica se može dodati na početni ekran iPhonea i Androida i tada se otvara u svom prozoru, bez adresne trake.
+- `/manifest.webmanifest?lang=bs|de` daje ime i ikone na jeziku stranice; ikone su u `public/icons/`, a za iPhone `public/apple-touch-icon.png`.
+- Gdje preglednik sam nudi dodavanje, stranica pokazuje dugme; inače kratku uputu za iPhone ili Android. „Ne sada” je sakriva.
+- `public/sw.js` uvijek prvo pita mrežu, a sačuvanu kopiju fajlova koristi samo kad mreže nema. Odgovori `/api/` se nikad ne čuvaju.
+
 ## Impressum i izjava o privatnosti
 
 - `/impressum` i `/datenschutz` (i `/privatnost`) su gotove stranice na njemačkom i bosanskom (`?lang=bs`). Linkovi stoje na izboru jezika i u dnu stranice.

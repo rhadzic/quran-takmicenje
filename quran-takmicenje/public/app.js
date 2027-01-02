@@ -87,6 +87,10 @@ function applyTexts() {
     el.setAttribute("aria-label", t(el.dataset.i18nAriaLabel));
   for (const el of document.querySelectorAll("[data-i18n-placeholder]"))
     el.placeholder = t(el.dataset.i18nPlaceholder);
+  // Aplikacija na početnom ekranu nosi ime na odabranom jeziku.
+  $("manifest").href = "manifest.webmanifest?lang=" + lang;
+  $("appTitle").content = t("brand");
+  updateInstall();
   // Impressum i privatnost otvaraju se na odabranom jeziku.
   for (const el of document.querySelectorAll("a[data-legal]"))
     el.href = el.dataset.legal + "?lang=" + lang;
@@ -902,6 +906,51 @@ function syncVisibility() {
   }, 30000);
 }
 document.addEventListener("visibilitychange", syncVisibility);
+
+// ---------- Aplikacija na početnom ekranu ----------
+
+let installPrompt = null;
+const installed = () =>
+  matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const apple =
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const android = /Android/.test(navigator.userAgent);
+// Gdje preglednik sam nudi dodavanje, dovoljno je dugme; inače stoji uputa.
+function updateInstall() {
+  const how = installPrompt ? "" : apple ? t("installIos") : android ? t("installAndroid") : "";
+  $("install").hidden =
+    installed() || stored("nurInstall") === "0" || (!installPrompt && !how);
+  $("installButton").hidden = !installPrompt;
+  $("installSteps").hidden = !how;
+  $("installSteps").textContent = how;
+}
+const hideInstall = () => {
+  try {
+    localStorage.nurInstall = "0";
+  } catch {}
+  updateInstall();
+};
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  updateInstall();
+});
+addEventListener("appinstalled", () => {
+  installPrompt = null;
+  hideInstall();
+  toast(t("installDone"));
+});
+$("installButton").onclick = async () => {
+  const prompt = installPrompt;
+  if (!prompt) return;
+  installPrompt = null;
+  prompt.prompt();
+  await prompt.userChoice.catch(() => {});
+  updateInstall();
+};
+$("installHide").onclick = hideInstall;
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // ---------- Početak: prvo jezik, pa sve ostalo ----------
 

@@ -332,14 +332,15 @@ nav {
 .side {
   display: contents;
 }
+/* Na telefonu: svoj dio, pa aplikacija na početnom ekranu, lista, pa dijeljenje. */
+#install {
+  order: 1;
+}
 .main {
-  grid-row: 3;
+  order: 2;
 }
 #share {
-  grid-row: 4;
-}
-#member {
-  grid-row: 1/3;
+  order: 3;
 }
 @media (min-width: 900px) {
   #app {
@@ -942,4 +943,18 @@ dialog a,
 }
 .legal .legal-links [aria-current] {
   color: var(--ink);
+}
+
+/* Aplikacija na početnom ekranu */
+#install {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 20px;
+  background: var(--mint);
+}
+#install h2 {
+  font-size: 22px;
+}
+#installSteps {
+  margin-top: 12px;
 }

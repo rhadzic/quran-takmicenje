@@ -80,6 +80,14 @@ export const texts = {
     consentYes: "Pristajem",
     imprint: "Impressum",
     privacy: "Privatnost",
+    installTitle: "Aplikacija na telefonu",
+    installText: "Dodaj pripremu na početni ekran, pa je otvaraj jednim dodirom, kao aplikaciju.",
+    installButton: "Dodaj na početni ekran",
+    installIos: "Na iPhoneu: u Safariju dodirni Podijeli, pa „Dodaj na početni ekran”.",
+    installAndroid:
+      "Na Androidu: otvori meni preglednika (tri tačke), pa „Dodaj na početni ekran” ili „Instaliraj aplikaciju”.",
+    installHide: "Ne sada",
+    installDone: "Dodano na početni ekran.",
 
     shareTitle: "Pozovi druge",
     shareHint: "Što nas je više, lakše je svaki dan otvoriti Mushaf.",
@@ -287,6 +295,14 @@ export const texts = {
     consentYes: "Ich willige ein",
     imprint: "Impressum",
     privacy: "Datenschutz",
+    installTitle: "App auf dem Handy",
+    installText: "Leg die Vorbereitung auf den Startbildschirm und öffne sie mit einem Tipp, wie eine App.",
+    installButton: "Zum Startbildschirm hinzufügen",
+    installIos: "Am iPhone: Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“.",
+    installAndroid:
+      "Auf Android: Öffne das Menü des Browsers (drei Punkte) und wähle „Zum Startbildschirm hinzufügen“ oder „App installieren“.",
+    installHide: "Nicht jetzt",
+    installDone: "Zum Startbildschirm hinzugefügt.",
 
     shareTitle: "Lade andere ein",
     shareHint: "Je mehr wir sind, desto leichter fällt es, jeden Tag den Koran aufzuschlagen.",
