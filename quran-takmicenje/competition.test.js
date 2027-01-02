@@ -6,9 +6,8 @@ import { get } from "node:http";
 import { PGlite } from "@electric-sql/pglite";
 import { createApp } from "./server.js";
 import {
-  EID, RAMADAN, addDays, clock, lastDay, minuteOfDay, months, period,
+  EID, RAMADAN, addDays, clock, lastDay, months, period,
 } from "./competition.js";
-import { plan } from "./simulated.js";
 import { texts } from "./public/i18n.js";
 
 const at = (s) => clock(new Date(s + "Z"));
@@ -72,16 +71,15 @@ const email = (name) => name + "@example.com";
 
 async function start(
   t,
-  { db = new PGlite(), now = () => new Date("2027-01-01T12:00Z"), simulated = 0 } = {},
+  { db = new PGlite(), now = () => new Date("2027-01-01T12:00Z") } = {},
 ) {
-  const app = await createApp(db, now, { simulated });
+  const app = await createApp(db, now);
   const server = app.listen(0);
   const origin = "http://127.0.0.1:" + server.address().port;
   t.after(async () => {
     server.close();
-    await db.close();
+    if (!db.closed) await db.close();
   });
-  client.simulate = app.locals.simulate;
   client.port = server.address().port;
   return client;
   function client(token) {
@@ -572,94 +570,74 @@ test("an earlier account with a username instead of an email can still log in", 
   assert.ok(joined.token);
 });
 
-test("a simulated reader has a modest plan for each day, the same every time", () => {
-  assert.equal(minuteOfDay(new Date("2027-01-05T04:10Z")), 310);
-  assert.equal(minuteOfDay(new Date("2027-07-05T21:59Z")), 1439);
-  let skipped = 0;
-  for (let index = 0; index < 10; index++)
-    for (let day = 1; day <= 28; day++) {
-      const date = "2027-02-" + String(day).padStart(2, "0");
-      const entries = plan("seed", index, date);
-      assert.deepEqual(plan("seed", index, date), entries);
-      if (!entries.length) skipped++;
-      else {
-        const total = entries.reduce((sum, entry) => sum + entry.pages, 0);
-        assert.ok(total >= 2 && total <= 27, "total " + total);
-        assert.ok(entries.length <= 4);
-      }
-      entries.forEach((entry, i) => {
-        assert.ok(Number.isInteger(entry.pages) && entry.pages >= 1);
-        assert.ok(entry.minute >= 310 && entry.minute < 1400, "minute " + entry.minute);
-        assert.ok(!i || entry.minute >= entries[i - 1].minute);
-      });
-    }
-  // Ne čitaju svi svaki dan, a drugo sjeme daje drugi raspored.
-  assert.ok(skipped > 20 && skipped < 140, "skipped " + skipped);
-  assert.notDeepEqual(
-    Array.from({ length: 10 }, (_, i) => plan("seed", i, "2027-02-01")),
-    Array.from({ length: 10 }, (_, i) => plan("other", i, "2027-02-01")),
-  );
-});
-
-test("simulated readers fill the list through the day but never win a month or a year", async (t) => {
-  let date = new Date("2026-12-31T12:00Z");
+test("the list holds real people only: invented readers of an earlier version are deleted", async (t) => {
   const db = new PGlite();
-  const client = await start(t, { db, now: () => date, simulated: 10 });
-  const at = (iso) => (date = new Date(iso + "Z"));
-  // Prije početka nema nikoga.
-  assert.equal(await client.simulate(), 0);
+  let date = new Date("2027-01-02T12:00Z");
+  const client = await start(t, { db, now: () => date });
   const ana = client(
     (await client().post("/api/join", { email: email("ana"), password })).token,
   );
-  assert.deepEqual((await ana.get("/api/state")).rows, [[0, 0, 0, 0]]);
-
-  // Prvi dan: unosi stižu u različito doba dana, ne svi odjednom.
-  at("2027-01-01T03:00");
-  assert.equal(await client.simulate(), 0);
-  const hours = [];
-  for (let hour = 4; hour <= 22; hour++) {
-    at(`2027-01-01T${String(hour).padStart(2, "0")}:59`);
-    hours.push(await client.simulate());
-    // Ponovljeni prolaz i ponovno pokretanje ne upisuju ništa dvaput.
-    assert.equal(await client.simulate(), 0);
-  }
-  assert.ok(hours.filter(Boolean).length >= 3, hours.join(" "));
-  const again = await createApp(db, () => date, { simulated: 10 });
-  assert.equal(await again.locals.simulate(), 0);
-  let state = await ana.get("/api/state");
-  const first = state.rows.filter((row) => row[0] > 0);
-  assert.equal(first.reduce((sum, row) => sum + row[0], 0) > 0, true);
-  assert.ok(first.length <= 10);
-  assert.ok(first.every((row) => row[1] >= 2 && row[1] <= 27));
-  assert.ok(!/simul/i.test(JSON.stringify(state)));
-
-  // Ana čita samo jedan dan, simulirani cijeli mjesec.
   await ana.post("/api/entries", { pages: 3 });
-  const active = new Set();
-  for (let day = 2; day <= 31; day++) {
-    at(`2027-01-${String(day).padStart(2, "0")}T22:30`);
-    await client.simulate();
-    active.add((await ana.get("/api/state")).rows.filter((row) => row[1] > 0).length);
-  }
-  assert.ok(Math.min(...active) < 10, "someone skips a day");
-  at("2027-02-01T12:00");
-  await client.simulate();
-  state = await ana.get("/api/state?period=2027-01");
-  assert.equal(state.rows.length, 11);
-  assert.ok(state.rows[0][0] > 100 && state.mine === 10);
-  // Dnevne pobjede nose i simulirani, ali titulu mjeseca samo pravi učesnik.
-  assert.ok(state.rows.some((row, i) => i !== state.mine && row[2] > 0));
-  assert.deepEqual(state.rows.map((row) => row[3]), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
-  assert.deepEqual(state.lead, { pages: 3, holders: 1, mine: true });
-  assert.deepEqual(state.champions, [{ month: "2027-01", pages: 3, winners: 1, mine: true }]);
-  assert.deepEqual(state.years, []);
-  assert.equal(state.me.months, 1);
+  // Baza kakvu je ostavila ranija verzija: oznaka na ljudima, njihovi unosi i sjeme rasporeda.
+  await db.exec(`
+    ALTER TABLE qt_people ADD COLUMN simulated boolean not null default false;
+    CREATE TABLE qt_settings(key text primary key, value text not null);
+    INSERT INTO qt_settings VALUES ('seed', 'x');
+    INSERT INTO qt_people(secret, simulated) VALUES ('a', true), ('b', true);
+    INSERT INTO qt_entries(person, date, pages)
+      SELECT id, DATE '2027-01-01', 20 FROM qt_people WHERE simulated;
+    INSERT INTO qt_entries(person, date, pages)
+      SELECT id, DATE '2027-01-02', 9 FROM qt_people WHERE simulated;
+  `);
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM qt_people")).rows[0].n, 3);
 
-  // Godina se zaključuje 1. januara: pobjednik godine je pravi učesnik.
+  // Novo pokretanje ih briše s unosima; pravi učesnik i njegov unos ostaju.
+  date = new Date("2027-01-02T12:01Z");
+  const again = await start(t, { db, now: () => date });
+  const state = await again(
+    (await again().post("/api/login", { email: email("ana"), password })).token,
+  ).get("/api/state");
+  assert.deepEqual(state.rows, [[3, 3, 0, 0]]);
+  assert.equal(state.mine, 0);
+  assert.equal((await again().get("/api/state")).rows.length, 1);
+  const count = async (table) =>
+    (await db.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n;
+  assert.deepEqual([await count("qt_people"), await count("qt_entries")], [1, 1]);
+  const left = await db.query(
+    `SELECT 1 FROM information_schema.columns WHERE column_name = 'simulated'
+     UNION ALL SELECT 1 FROM information_schema.tables WHERE table_name = 'qt_settings'`,
+  );
+  assert.equal(left.rows.length, 0);
+  // Server ih spominje samo tamo gdje ih briše; stranica ih ne spominje nigdje.
+  const source = (file) => readFile(new URL(file, import.meta.url), "utf8");
+  assert.ok(!/simulate\(|SIMULATED_READERS|INSERT INTO qt_people\([^)]*simulated/.test(await source("server.js")));
+  for (const file of ["competition.js", "public/app.js", "public/i18n.js", "public/index.html"])
+    assert.ok(!/simulat/i.test(await source(file)), file);
+  await assert.rejects(source("simulated.js"), { code: "ENOENT" });
+});
+
+test("the year closes on 1 January: the title of the year goes to the most pages", async (t) => {
+  let date = new Date("2027-01-01T12:00Z");
+  const client = await start(t, { now: () => date });
+  const at = (iso) => (date = new Date(iso + "Z"));
+  const join = async (name) =>
+    client((await client().post("/api/join", { email: email(name), password })).token);
+  const ana = await join("ana");
+  const ben = await join("ben");
+  await ana.post("/api/entries", { pages: 3 });
+  at("2027-06-10T12:00");
+  await ben.post("/api/entries", { pages: 2 });
+  let state = await ana.get("/api/state?period=all");
+  assert.deepEqual(state.years, []);
+  assert.deepEqual(state.lead, { pages: 3, holders: 1, mine: true });
+
   at("2028-01-01T12:00");
   state = await ana.get("/api/state?period=all");
   assert.deepEqual(state.years, [{ year: "2027", pages: 3, winners: 1, mine: true }]);
-  assert.equal(state.champions.length, 1);
-  const guest = await client().get("/api/state");
-  assert.equal(guest.years[0].mine, false);
+  assert.deepEqual(
+    state.champions.map((entry) => [entry.month, entry.mine]),
+    [["2027-06", false], ["2027-01", true]],
+  );
+  assert.equal((await ben.get("/api/state?period=all")).years[0].mine, false);
+  assert.equal((await client().get("/api/state")).years[0].mine, false);
 });

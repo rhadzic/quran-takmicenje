@@ -1,11 +1,5 @@
 // Kalendar takmičenja. Dan i mjesec računaju se po vremenu u Beču.
 const vienna = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Vienna" });
-const viennaTime = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/Vienna",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
 const pad = (n) => String(n).padStart(2, "0");
 
 export const PAGES = 604;
@@ -32,12 +26,6 @@ export function clock(now) {
   const phase = today < START ? "before" : "active";
   const month = (phase === "before" ? START : today).slice(0, 7);
   return { now: +now, today, month, phase, start: START_MS };
-}
-
-// Minuta dana po vremenu u Beču, od 0 do 1439.
-export function minuteOfDay(now) {
-  const [hour, minute] = viennaTime.format(now).split(":").map(Number);
-  return hour * 60 + minute;
 }
 
 // Svi mjeseci novog takmičenja, od prvog do tekućeg.

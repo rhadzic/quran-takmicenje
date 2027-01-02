@@ -6,10 +6,9 @@ import { promisify } from "node:util";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import {
-  ARCHIVE, EID, PAGES, RAMADAN, START, addDays, clock, minuteOfDay, months, period,
+  ARCHIVE, EID, PAGES, RAMADAN, START, addDays, clock, months, period,
 } from "./competition.js";
 import { texts } from "./public/i18n.js";
-import { simulate } from "./simulated.js";
 
 const hash = (s) => createHash("sha256").update(s).digest("hex");
 const newToken = () => randomBytes(32).toString("hex");
@@ -53,10 +52,18 @@ async function migrate(db) {
     username_key text unique, password_hash text)`);
   await db.query(`ALTER TABLE qt_people
     ADD COLUMN IF NOT EXISTS username_key text unique,
-    ADD COLUMN IF NOT EXISTS password_hash text,
-    ADD COLUMN IF NOT EXISTS simulated boolean not null default false`);
-  await db.query(`CREATE TABLE IF NOT EXISTS qt_settings(
-    key text primary key, value text not null)`);
+    ADD COLUMN IF NOT EXISTS password_hash text`);
+  // Na listi su samo stvarni ljudi. Izmišljeni čitači iz ranije verzije brišu
+  // se zajedno sa svojim unosima, a s njima i sve što im je služilo.
+  await db.query(`DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+      WHERE table_schema = current_schema() AND table_name = 'qt_people' AND column_name = 'simulated') THEN
+      DELETE FROM qt_entries WHERE person IN (SELECT id FROM qt_people WHERE simulated);
+      DELETE FROM qt_people WHERE simulated;
+      ALTER TABLE qt_people DROP COLUMN simulated;
+    END IF;
+  END $$`);
+  await db.query(`DROP TABLE IF EXISTS qt_settings`);
   await db.query(`ALTER TABLE qt_people
     ALTER COLUMN name DROP NOT NULL,
     ALTER COLUMN name_key DROP NOT NULL,
@@ -85,11 +92,7 @@ async function migrate(db) {
     ON qt_sessions(person)`);
 }
 
-export async function createApp(
-  db,
-  now = () => new Date(),
-  { cacheMs = 5000, simulated = 0 } = {},
-) {
+export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } = {}) {
   await migrate(db);
 
   // Rang-lista je ista za sve, pa se kratko pamti i obnavlja nakon svakog unosa.
@@ -121,8 +124,7 @@ export async function createApp(
            coalesce(sum(pages) FILTER (WHERE date = $3::date), 0)::int AS today,
            count(*) FILTER (WHERE pages = top AND date < $3::date)::int AS wins,
            max(pages)::int AS best,
-           (array_agg(to_char(date, 'YYYY-MM-DD') ORDER BY pages DESC, date))[1] AS best_date,
-           (SELECT simulated FROM qt_people WHERE id = person) AS simulated
+           (array_agg(to_char(date, 'YYYY-MM-DD') ORDER BY pages DESC, date))[1] AS best_date
          FROM r GROUP BY person ORDER BY total DESC, person`,
         [...span, today],
       );
@@ -145,14 +147,12 @@ export async function createApp(
       };
     });
 
-  // Pobjedu nosi najveći zbir završenog mjeseca ili godine. Izjednačeni je
-  // dijele. Simulirani čitači se ovdje ne računaju.
+  // Pobjedu nosi najveći zbir završenog mjeseca ili godine. Izjednačeni je dijele.
   async function winners(format, before) {
     const { rows } = await db.query(
       `WITH m AS (
          SELECT person, to_char(date, '${format}') AS span, sum(pages)::int AS pages
          FROM qt_entries WHERE date >= $1::date AND date < $2::date
-           AND person NOT IN (SELECT id FROM qt_people WHERE simulated)
          GROUP BY 1, 2
        ), r AS (
          SELECT m.*, max(pages) OVER (PARTITION BY span) AS top FROM m
@@ -363,9 +363,8 @@ export async function createApp(
         }
       : null;
 
-    // Vodstvo u prikazu, bez simuliranih: ko vodi ili je pobijedio.
-    const real = table.list.filter((row) => !row.simulated);
-    const leaders = real.filter((row) => row.total === real[0].total);
+    // Vodstvo u prikazu: ko vodi ili je pobijedio.
+    const leaders = table.list.filter((row) => row.total === table.list[0].total);
     const lead = leaders.length
       ? {
           pages: leaders[0].total,
@@ -506,12 +505,6 @@ export async function createApp(
       .status(err.status || 503)
       .json({ error: err.status ? "bad_request" : "unavailable" });
   });
-  // Simulirani čitači upisuju ono što im je po planu dospjelo.
-  app.locals.simulate = async () => {
-    const added = await simulate(db, clock(now()), minuteOfDay(now()), simulated);
-    if (added) version++;
-    return added;
-  };
   return app;
 }
 
@@ -524,14 +517,6 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     connectionTimeoutMillis: 5000,
   });
   db.on("error", (err) => console.error("Postgres pool", err.code));
-  // Bez varijable ih je deset; SIMULATED_READERS=0 ih gasi.
-  const simulated = Math.min(50, Math.max(0, parseInt(process.env.SIMULATED_READERS ?? 10) || 0));
-  const app = await createApp(db, undefined, { simulated });
+  const app = await createApp(db);
   app.listen(process.env.PORT || 3000, "0.0.0.0");
-  if (simulated) {
-    const tick = () =>
-      app.locals.simulate().catch((err) => console.error("Simulated", err.code ?? err.message));
-    await tick();
-    setInterval(tick, 60000);
-  }
 }
