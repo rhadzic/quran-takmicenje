@@ -387,12 +387,6 @@ function renderRows() {
     const place = node("span", value ? ranks[position] : "–", "rank");
     if (value && ranks[position] <= 3) {
       place.classList.add("top", "top" + ranks[position]);
-      const star = document.createElementNS(SVG, "svg");
-      const use = document.createElementNS(SVG, "use");
-      use.setAttribute("href", "#star8");
-      star.setAttribute("aria-hidden", "true");
-      star.append(use);
-      place.prepend(star);
     }
     const who = node("span", "", "who");
     who.append(node(own ? "b" : "span", own ? t("you") : t("anon")));
@@ -567,24 +561,6 @@ function render(s) {
 function celebrate(child) {
   const messages = t(child ? "cheerChild" : "cheerAdult");
   toast(messages[rotation++ % messages.length]);
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!calm) {
-    $("myToday").classList.remove("pulse");
-    void $("myToday").getBoundingClientRect();
-    $("myToday").classList.add("pulse");
-  }
-  if (child && !calm) {
-    for (let i = 0; i < 60; i++) {
-      const star = node("i", i % 3 ? "▪" : "★", "confetti");
-      star.style.left = Math.random() * 96 + "%";
-      star.style.color = ["#e3b341", "#13ab82", "#ff8261"][i % 3];
-      document.body.append(star);
-      star.animate(
-        [{ transform: "translateY(0)" }, { transform: "translateY(110vh) rotate(540deg)" }],
-        { duration: 1500 + Math.random() * 1600, delay: Math.random() * 500 },
-      ).onfinish = () => star.remove();
-    }
-  }
 }
 
 async function refresh() {
@@ -690,7 +666,11 @@ $("more").onclick = () => {
   expanded = !expanded;
   renderRows();
 };
-$("rules").onclick = () => $("rulesDialog").showModal();
+$("rules").onclick = () => {
+  $("rulesDialog").showModal();
+  // Fokus ide na dugme na dnu; tekst ipak počinje od naslova.
+  $("rulesDialog").scrollTop = 0;
+};
 
 // ---------- Dijeljenje ----------
 
@@ -792,18 +772,21 @@ async function drawStory() {
   };
   c.textAlign = "center";
   c.textBaseline = "middle";
-  disc(540, 960, 2000, "#0b6b50");
-  disc(557, 617, 246, "#f0cf7a");
-  disc(506, 572, 210, "#0b6b50");
-  write(figure, 580, "800 230px Lexend", "#f5f8f1");
+  disc(540, 960, 2000, "#163f39");
+  c.strokeStyle = "#dfbc79";
+  c.lineWidth = 3;
+  c.strokeRect(48, 48, 984, 1824);
+  disc(557, 617, 246, "#dfbc79");
+  disc(506, 572, 210, "#163f39");
+  write(figure, 580, "500 230px Lexend", "#f5f8f1");
   let y = write(label, 960, "500 58px Lexend", "#f5f8f1") + 90;
-  y = write(title, y, "800 92px Vollkorn", "#f5f8f1") + 40;
+  y = write(title, y, "500 92px Vollkorn", "#f5f8f1") + 40;
   y = write(line, y, "400 44px Lexend", "#c9e2d7", 860, 1.4) + 50;
   // Adresa se smanjuje dok ne stane u širinu.
   let size = 44;
   do c.font = "600 " + size-- + "px Lexend";
   while (c.measureText(location.host).width > 900 && size > 20);
-  c.fillStyle = "#f0cf7a";
+  c.fillStyle = "#dfbc79";
   c.fillText(location.host, 540, y);
 }
 const storyFile = () =>
