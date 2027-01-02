@@ -1,15 +1,28 @@
 // Svi tekstovi na oba jezika. Ključevi moraju biti isti u bs i de (provjerava test).
 export const texts = {
   bs: {
-    title: "Nur – takmičenje u učenju Kur’ana",
+    title: "Priprema za ramazan 2027",
+    brand: "Ramazan 2027",
+    ogDescription: "Učimo Kur’an svaki dan do ramazana. Upiši svoje stranice i motiviši druge.",
     language: "Jezik",
     rules: "Pravila",
-    heroTitle: "Takmičenje u učenju Kur’ana",
-    heroText: "Upiši stranice koje pročitaš. Svaki dan i svaki mjesec donose novu pobjedu.",
+    heroTitle: "Priprema za ramazan 2027",
+    heroText:
+      "Učimo Kur’an svaki dan, da ramazan dočekamo s navikom. Upiši stranice koje pročitaš i motiviši druge.",
     statusBefore: "Počinje 1. januara 2027. Još {time}.",
-    statusActive: "{month}, dan {day} od {days}",
+    countLabel: { one: "dan do ramazana", few: "dana do ramazana", other: "dana do ramazana" },
+    countLine: "Još {n} {label}",
+    fullDate: "{day} {year}.",
+    ramadanOn: "Ramazan počinje {date}",
+    ramadanDay: "dan ramazana",
+    ramadanNow: "Ramazan šerif mubarek olsun!",
+    ramadanAfter: "Ramazan 2027. je iza nas. Navika ostaje.",
+    pathLabel: "Put do ramazana",
+    pathGuest: "Svaki krug je jedan dan do ramazana, s Mjesecom kakav je te večeri.",
+    pathMine: "Zlatni krug je dan s tvojim upisom: {read} od {days}.",
+    together: "Danas zajedno: {pages}",
 
-    access: "Pristup takmičenju",
+    access: "Registracija ili prijava",
     tabJoin: "Registracija",
     tabLogin: "Prijava",
     email: "Email",
@@ -32,14 +45,16 @@ export const texts = {
     undoConfirm: "Poništiti posljednji današnji unos?",
     waiting: "Tvoj nalog je spreman. Unos se otvara 1. januara u ponoć.",
     nudgeFirst: "Danas još nema unosa. Prvi može biti tvoj.",
+    nudgeStreak: "Tvoj niz traje {n} {days}. Upiši i danas da se ne prekine.",
+    streakUnit: { one: "dan", few: "dana", other: "dana" },
     nudgeLead: "Danas si na vrhu.",
     nudgeBehind: "Na vrhu je danas {top} str. Do vodstva ti treba još {n}.",
 
+    statStreak: "Niz dana",
     statMonth: "Ovaj mjesec",
     statRank: "Mjesto",
     statOf: "od {of}",
     statWins: "Dnevne pobjede",
-    statMonths: "Mjesečne pobjede",
     gapLead: "Vodiš u ovom mjesecu.",
     gapNext: "Još {n} str. do boljeg mjesta.",
     gapNone: "Upiši prve stranice i ulaziš na listu.",
@@ -55,6 +70,14 @@ export const texts = {
       "Ovaj profil je vezan samo za ovaj preglednik. Dodaj email i lozinku da se možeš prijaviti na svakom uređaju.",
     linkButton: "Sačuvaj",
     logout: "Odjava",
+
+    shareTitle: "Pozovi druge",
+    shareHint: "Što nas je više, lakše je svaki dan otvoriti Mushaf.",
+    shareNative: "Podijeli",
+    shareCopy: "Kopiraj link",
+    shareCopied: "Link je kopiran.",
+    shareText:
+      "Priprema za ramazan 2027: učimo Kur’an svaki dan, da ramazan dočekamo s navikom. Pridruži se:",
 
     ranking: "Rang-lista",
     periodLabel: "Prikaz",
@@ -102,9 +125,9 @@ export const texts = {
 
     footer:
       "Dan i mjesec računaju se po vremenu u Beču. Lista se osvježava svakih 30 sekundi.",
-    rulesTitle: "Pravila takmičenja",
+    rulesTitle: "Pravila",
     rules1:
-      "Takmičenje traje od 1. januara 2027., mjesec po mjesec. Dan i mjesec računaju se po vremenu u Beču.",
+      "Cilj je da ramazan 2027. dočekamo s navikom svakodnevnog učenja Kur’ana. Prvi dan posta je 8. februara 2027. Upisuje se od 1. januara, mjesec po mjesec, i nastavlja se u ramazanu i poslije njega. Dan i mjesec računaju se po vremenu u Beču.",
     rules2:
       "Upisuješ stranice koje tog dana pročitaš: od 1 do 604 po unosu, najviše 604 dnevno. Možeš upisati više puta i poništiti posljednji današnji unos. Jedna hatma ima 604 stranice.",
     rules3:
@@ -117,8 +140,8 @@ export const texts = {
 
     cheerAdult: [
       "MašaAllah, Allah neka primi.",
-      "Neka ti učenje Kur’ana donese smiraj.",
-      "Svaka stranica je prilika za razmišljanje.",
+      "Još jedan dan bliže ramazanu, s Kur’anom.",
+      "Navika se gradi stranicu po stranicu.",
     ],
     cheerChild: ["Bravo!", "Super si!", "MašaAllah, tako treba!"],
 
@@ -154,15 +177,33 @@ export const texts = {
   },
 
   de: {
-    title: "Nur – Wettbewerb im Koranlesen",
+    title: "Vorbereitung auf den Ramadan 2027",
+    brand: "Ramadan 2027",
+    ogDescription:
+      "Wir lesen jeden Tag Koran bis zum Ramadan. Trag deine Seiten ein und motiviere die anderen.",
     language: "Sprache",
     rules: "Regeln",
-    heroTitle: "Wettbewerb im Koranlesen",
-    heroText: "Trag die Seiten ein, die du liest. Jeder Tag und jeder Monat bringt einen neuen Sieg.",
+    heroTitle: "Vorbereitung auf den Ramadan 2027",
+    heroText:
+      "Wir lesen jeden Tag Koran, damit wir den Ramadan mit einer festen Gewohnheit beginnen. Trag deine Seiten ein und motiviere die anderen.",
     statusBefore: "Start am 1. Jänner 2027. Noch {time}.",
-    statusActive: "{month}, Tag {day} von {days}",
+    countLabel: {
+      one: "Tag bis zum Ramadan",
+      few: "Tage bis zum Ramadan",
+      other: "Tage bis zum Ramadan",
+    },
+    countLine: "Noch {n} {label}",
+    fullDate: "{day} {year}",
+    ramadanOn: "Der Ramadan beginnt am {date}.",
+    ramadanDay: "Tag des Ramadan",
+    ramadanNow: "Ramadan mubarak!",
+    ramadanAfter: "Der Ramadan 2027 liegt hinter uns. Die Gewohnheit bleibt.",
+    pathLabel: "Weg zum Ramadan",
+    pathGuest: "Jeder Kreis ist ein Tag bis zum Ramadan, mit dem Mond dieses Abends.",
+    pathMine: "Ein goldener Kreis ist ein Tag mit deinem Eintrag: {read} von {days}.",
+    together: "Heute gemeinsam: {pages}",
 
-    access: "Zugang zum Wettbewerb",
+    access: "Registrieren oder anmelden",
     tabJoin: "Registrieren",
     tabLogin: "Anmelden",
     email: "E-Mail",
@@ -185,14 +226,16 @@ export const texts = {
     undoConfirm: "Den letzten Eintrag von heute löschen?",
     waiting: "Dein Konto ist bereit. Eintragen kannst du ab 1. Jänner um Mitternacht.",
     nudgeFirst: "Heute gibt es noch keinen Eintrag. Der erste kann deiner sein.",
+    nudgeStreak: "Deine Serie läuft seit {n} {days}. Trag auch heute ein, damit sie nicht reißt.",
+    streakUnit: { one: "Tag", few: "Tagen", other: "Tagen" },
     nudgeLead: "Heute liegst du vorn.",
     nudgeBehind: "Heute führen {top} S. Bis zur Führung fehlen dir noch {n}.",
 
+    statStreak: "Tage in Folge",
     statMonth: "Dieser Monat",
     statRank: "Platz",
     statOf: "von {of}",
     statWins: "Tagessiege",
-    statMonths: "Monatssiege",
     gapLead: "Du führst in diesem Monat.",
     gapNext: "Noch {n} S. bis zum nächsten Platz.",
     gapNone: "Trag deine ersten Seiten ein, dann stehst du auf der Liste.",
@@ -208,6 +251,14 @@ export const texts = {
       "Dieses Profil ist nur an diesen Browser gebunden. Leg E-Mail und Passwort fest, damit du dich auf jedem Gerät anmelden kannst.",
     linkButton: "Speichern",
     logout: "Abmelden",
+
+    shareTitle: "Lade andere ein",
+    shareHint: "Je mehr wir sind, desto leichter fällt es, jeden Tag den Koran aufzuschlagen.",
+    shareNative: "Teilen",
+    shareCopy: "Link kopieren",
+    shareCopied: "Link kopiert.",
+    shareText:
+      "Vorbereitung auf den Ramadan 2027: Wir lesen jeden Tag Koran, damit wir den Ramadan mit einer festen Gewohnheit beginnen. Mach mit:",
 
     ranking: "Rangliste",
     periodLabel: "Zeitraum",
@@ -255,9 +306,9 @@ export const texts = {
 
     footer:
       "Tag und Monat zählen nach Wiener Zeit. Die Liste wird alle 30 Sekunden aktualisiert.",
-    rulesTitle: "Regeln des Wettbewerbs",
+    rulesTitle: "Regeln",
     rules1:
-      "Der Wettbewerb läuft ab 1. Jänner 2027, Monat für Monat. Tag und Monat zählen nach Wiener Zeit.",
+      "Ziel ist, den Ramadan 2027 mit der Gewohnheit zu beginnen, jeden Tag Koran zu lesen. Der erste Fastentag ist der 8. Februar 2027. Eingetragen wird seit 1. Jänner, Monat für Monat, auch im Ramadan und danach. Tag und Monat zählen nach Wiener Zeit.",
     rules2:
       "Du trägst die Seiten ein, die du an dem Tag liest: 1 bis 604 pro Eintrag, höchstens 604 am Tag. Du kannst mehrmals eintragen und den letzten Eintrag von heute löschen. Eine Hatma hat 604 Seiten.",
     rules3:
@@ -270,8 +321,8 @@ export const texts = {
 
     cheerAdult: [
       "Maschallah, möge Allah es annehmen.",
-      "Möge dir das Lesen des Korans Ruhe schenken.",
-      "Jede Seite ist eine Gelegenheit zum Nachdenken.",
+      "Ein Tag näher am Ramadan, mit dem Koran.",
+      "Eine Gewohnheit wächst Seite für Seite.",
     ],
     cheerChild: ["Bravo!", "Super gemacht!", "Maschallah, weiter so!"],
 

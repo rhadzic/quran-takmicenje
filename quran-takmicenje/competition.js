@@ -14,6 +14,14 @@ const START_MS = Date.parse(START + "T00:00:00+01:00");
 // Prvo takmičenje (15.–29.12.2026.) ostaje u bazi kao arhiva.
 export const ARCHIVE = { id: "2026-12", kind: "archive", from: "2026-12-15", to: "2026-12-29" };
 
+// Ramazan 1448.: prvi dan posta i prvi dan Bajrama po takvimu.
+export const RAMADAN = "2027-02-08";
+export const EID = "2027-03-09";
+
+export function addDays(date, n) {
+  return new Date(Date.parse(date + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+}
+
 export function lastDay(month) {
   const [year, number] = month.split("-").map(Number);
   return new Date(Date.UTC(year, number, 0)).getUTCDate();

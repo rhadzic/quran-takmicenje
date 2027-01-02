@@ -28,13 +28,13 @@
   src: url("fonts/lexend-latin-ext.woff2") format("woff2");
   unicode-range: U+100-130, U+132-151, U+154-17E;
 }
-/* Samo tri slova za natpis نور. */
+/* Samo slova za natpis رمضان. */
 @font-face {
-  font-family: "Amiri Nur";
+  font-family: "Amiri Ramadan";
   font-weight: 700;
   font-display: block;
-  src: url("fonts/amiri-nur.woff2") format("woff2");
-  unicode-range: U+631, U+646, U+648;
+  src: url("fonts/amiri-ramadan.woff2") format("woff2");
+  unicode-range: U+627, U+631, U+636, U+645, U+646;
 }
 
 :root {
@@ -97,6 +97,7 @@ ol { list-style: none; }
 h1, h2 {
   font-family: var(--display);
   font-weight: 700;
+  font-variant-numeric: lining-nums;
   line-height: 1.1;
 }
 h2 { font-size: 1.625rem; }
@@ -130,7 +131,7 @@ svg {
   white-space: nowrap;
 }
 .arabic {
-  font-family: "Amiri Nur", serif;
+  font-family: "Amiri Ramadan", serif;
   font-weight: 700;
 }
 
@@ -146,13 +147,17 @@ svg {
   font-weight: 600;
 }
 .quiet {
+  display: inline-flex;
+  align-items: center;
   min-height: 40px;
   padding: 6px 16px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: none;
+  color: inherit;
   font-size: 0.875rem;
   font-weight: 500;
+  text-decoration: none;
 }
 .link {
   display: inline-flex;
@@ -217,7 +222,7 @@ input::placeholder {
   line-height: 1.45;
 }
 
-/* ---------- Početni ekran: izbor jezika ---------- */
+/* ---------- Početni ekran: šta je ovo i izbor jezika ---------- */
 
 #gate {
   position: fixed;
@@ -226,59 +231,66 @@ input::placeholder {
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 26px;
+  gap: 22px;
   padding: 24px;
   overflow: auto;
   background: var(--card);
   color: var(--on-card);
   text-align: center;
 }
-.medallion {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: min(76vw, 52vh, 340px);
-  aspect-ratio: 1;
-}
-.medallion .rose {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: var(--leaf);
-}
-.medallion .rose path {
-  opacity: 0;
-  stroke-width: 0.7;
-  animation: petal 0.6s ease-out forwards;
-}
-@keyframes petal {
-  to { opacity: 0.95; }
-}
 #gateTitle {
   display: grid;
-  gap: 2px;
+  gap: 6px;
+  font-size: clamp(1.625rem, 7.4vw, 2.25rem);
+  font-weight: 800;
+  text-wrap: balance;
+}
+#gateTitle [lang="de"] {
+  color: var(--on-card-muted);
+  font-size: 0.62em;
   font-weight: 600;
 }
-#gateTitle .arabic {
-  color: var(--leaf);
-  font-size: clamp(3.25rem, 17vw, 4.75rem);
-  line-height: 1.15;
+.medallion {
+  position: relative;
+  width: min(58vw, 34vh, 240px);
+  aspect-ratio: 1;
+  container-type: inline-size;
 }
-#gateTitle .latin {
-  font-size: 1.375rem;
-  letter-spacing: 0.04em;
+.hilal {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: none;
 }
-.ask {
+.hilal .lit { fill: var(--leaf); }
+.hilal .dark { fill: var(--card); }
+/* Broj stoji u tamnom krugu mlađaka. */
+#gateNumber {
+  position: absolute;
+  left: 44%;
+  top: 45%;
+  font: 800 38cqw/1 var(--display);
+  font-variant-numeric: lining-nums;
+  letter-spacing: -0.02em;
+  transform: translate(-50%, -50%);
+}
+#gateCount {
   display: grid;
   gap: 2px;
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+#gateCount [lang="de"] {
   color: var(--on-card-muted);
+  font-size: 0.9375rem;
+  font-weight: 400;
 }
 .choice {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
   width: min(100%, 340px);
+  margin-top: 6px;
 }
 .choice button {
   min-height: 58px;
@@ -305,11 +317,12 @@ header {
 .brand {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px;
   color: var(--green);
-  font: 700 1.5rem/1 var(--display);
+  font: 700 1.375rem/1 var(--display);
+  font-variant-numeric: lining-nums;
 }
-.brand .arabic { font-size: 1.875rem; }
+.brand .arabic { font-size: 1.75rem; }
 nav {
   display: flex;
   align-items: center;
@@ -337,23 +350,72 @@ footer {
 
 /* ---------- Gost: naslov i pristup ---------- */
 
-#intro { padding: 12px 0 24px; }
+.card {
+  padding: 22px 20px 18px;
+  border-radius: 24px;
+  background: var(--card);
+  color: var(--on-card);
+}
+.card :focus-visible { outline-color: var(--leaf); }
 #intro h1 {
-  font-size: clamp(2.375rem, 11vw, 3.5rem);
+  font-size: clamp(1.875rem, 8.6vw, 2.375rem);
   font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.015em;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
-#intro p {
-  max-width: 34ch;
-  margin-top: 14px;
-  color: var(--muted);
+#intro .lead {
+  margin-top: 12px;
+  color: var(--on-card-muted);
 }
-#intro .status {
-  color: var(--green);
-  font-weight: 500;
+#intro .count { margin-top: 20px; }
+#status {
+  margin-top: 8px;
+  font-size: 0.9375rem;
   font-variant-numeric: tabular-nums;
+}
+#together {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--card-line);
+  font-weight: 500;
+}
+#guest, #share { margin-top: 16px; }
+
+/* Put do ramazana: 39 večeri, od 1. januara do mlađaka. */
+.path {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 5px 4px;
+  margin-top: 16px;
+}
+.path svg {
+  display: block;
+  width: 100%;
+  stroke: none;
+  overflow: visible;
+}
+.path circle { fill: rgb(0 0 0 / 0.24); }
+.path path {
+  fill: var(--on-card);
+  opacity: 0.62;
+}
+.path .future path { opacity: 0.26; }
+/* Dan s upisom je zlatan i kad je Mjesec mlad pa se jedva vidi. */
+.path .read circle { fill: color-mix(in srgb, var(--leaf) 42%, transparent); }
+.path .read path, .path .goal path {
+  fill: var(--leaf);
+  opacity: 1;
+}
+.path .now circle {
+  stroke: var(--on-card);
+  stroke-width: 2;
+}
+.caption {
+  margin-top: 8px;
+  color: var(--on-card-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
 .panel {
   padding: 18px;
@@ -380,10 +442,7 @@ label > span {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 116px;
   column-gap: 12px;
-  padding: 22px 20px 16px;
-  border-radius: 24px;
-  background: var(--card);
-  color: var(--on-card);
+  padding-bottom: 16px;
 }
 .today > * { grid-column: 1 / -1; }
 .today .greet, .today .count { grid-column: 1; }
@@ -394,6 +453,12 @@ label > span {
   font-size: 0.9375rem;
   font-variant-numeric: tabular-nums;
 }
+#untilLine {
+  margin-top: 2px;
+  color: var(--leaf);
+  font-weight: 600;
+}
+#untilLine:empty { display: none; }
 .today .hatma {
   grid-column: 2;
   grid-row: 1 / span 2;
@@ -494,7 +559,6 @@ label > span {
   margin-top: 8px;
   color: var(--on-card-muted);
 }
-.today :focus-visible { outline-color: var(--leaf); }
 
 #stats {
   display: grid;
@@ -529,8 +593,20 @@ label > span {
   font-size: 0.875rem;
 }
 #link { margin-top: 20px; }
-#link h2 { font-size: 1.25rem; }
-#link .hint { margin-top: 8px; }
+#link h2, #share h2 { font-size: 1.25rem; }
+#link .hint, #share .hint { margin-top: 6px; }
+.sharing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.sharing .primary {
+  min-height: 40px;
+  padding: 6px 18px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
 #session {
   display: flex;
   align-items: center;
@@ -818,7 +894,6 @@ dialog form {
     align-items: start;
   }
   .main { margin-top: 0; }
-  #intro { padding-top: 0; }
   .row {
     grid-template-columns: 40px minmax(0, 1fr) repeat(var(--cols), 84px);
     column-gap: 8px;
@@ -828,11 +903,5 @@ dialog form {
   .side {
     position: sticky;
     top: 20px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .medallion .rose path {
-    opacity: 0.95;
-    animation: none;
   }
 }

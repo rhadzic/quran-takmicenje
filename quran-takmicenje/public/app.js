@@ -45,11 +45,11 @@ function t(key, values) {
   return text;
 }
 // Bosanski: 1 stranica, 2–4 stranice, 5+ stranica. Njemački: 1 Seite, inače Seiten.
-function plural(key, n) {
-  const forms = texts[lang][key];
+function plural(key, n, language = lang) {
+  const forms = texts[language][key];
   const ones = n % 10,
     tens = n % 100;
-  if (lang === "de") return n === 1 ? forms.one : forms.other;
+  if (language === "de") return n === 1 ? forms.one : forms.other;
   if (ones === 1 && tens !== 11) return forms.one;
   if (ones >= 2 && ones <= 4 && (tens < 12 || tens > 14)) return forms.few;
   return forms.other;
@@ -69,6 +69,13 @@ function weekday(date) {
   return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 }
 const shortDate = (date) => parts(date)[2] + "." + parts(date)[1] + ".";
+const addDays = (date, n) => new Date(Date.parse(date) + n * 864e5).toISOString().slice(0, 10);
+const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
+// Prije ramazana: broj dana do njega. U ramazanu: koji je dan posta.
+function ramadan(today, start, eid) {
+  const left = daysBetween(today, start);
+  return { left, day: left <= 0 && today < eid ? 1 - left : 0 };
+}
 const pages = (n) => number.format(n) + " " + t("unit");
 
 function applyTexts() {
@@ -84,6 +91,7 @@ function applyTexts() {
     button.setAttribute("aria-pressed", String(button.dataset.lang === lang));
   showError(lastError);
   updateAddButton();
+  updateShare();
 }
 
 function setLang(next) {
@@ -120,6 +128,60 @@ function drawRose(svg, filled = 0, partial = false, label = "") {
     text.textContent = label;
     svg.append(text);
   }
+}
+
+// Mjesec kakav je te večeri: srednja lunacija, računato od mlađaka pred ramazan.
+const NEW_MOON = Date.UTC(2027, 1, 6, 15, 56);
+const LUNATION = 29.530588853 * 864e5;
+function moon(date, least = 0) {
+  const [year, month, day] = parts(date);
+  const age = (Date.UTC(year, month - 1, day, 19) - NEW_MOON) / LUNATION;
+  const phase = Math.max(least, age - Math.floor(age));
+  const waxing = phase < 0.5;
+  const part = waxing ? phase : 1 - phase;
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "-12 -12 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const disc = document.createElementNS(SVG, "circle");
+  disc.setAttribute("r", "10");
+  // Osvijetljeni dio: vanjski luk i elipsa granice svjetla.
+  const lit = document.createElementNS(SVG, "path");
+  const edge = Math.abs(Math.cos(2 * Math.PI * part) * 10).toFixed(2);
+  lit.setAttribute("d", `M0-10A10 10 0 0 1 0 10A${edge} 10 0 0 ${part < 0.25 ? 0 : 1} 0-10Z`);
+  if (!waxing) lit.setAttribute("transform", "scale(-1 1)");
+  svg.append(disc, lit);
+  return svg;
+}
+
+// Put do ramazana: jedan krug za svaki dan od 1. januara do prvog dana posta.
+function drawPath(list, s, own) {
+  const { from, ramadan: goal } = s.prep;
+  const key = s.today + (own ? JSON.stringify(own) : "");
+  if (list.dataset.drawn !== key) {
+    list.dataset.drawn = key;
+    const cells = [];
+    for (let date = from; date <= goal; date = addDays(date, 1)) {
+      const li = node("li");
+      if (date === goal) li.classList.add("goal");
+      else if (own?.[date]) li.classList.add("read");
+      if (date === s.today) li.classList.add("now");
+      if (date > s.today) li.classList.add("future");
+      li.append(moon(date, date === goal ? 0.1 : 0));
+      cells.push(li);
+    }
+    list.replaceChildren(...cells);
+  }
+  const { left, day } = ramadan(s.today, goal, s.prep.eid);
+  const line =
+    left > 0
+      ? t("countLine", { n: number.format(left), label: plural("countLabel", left) })
+      : day
+        ? day + ". " + t("ramadanDay")
+        : "";
+  const read = own ? Object.keys(own).length : 0;
+  const note = own ? t("pathMine", { read, days: daysBetween(from, goal) }) : "";
+  list.setAttribute("aria-label", [t("pathLabel"), line, note].filter(Boolean).join(". "));
+  return { left, day, line, note };
 }
 
 // ---------- Server ----------
@@ -194,6 +256,9 @@ function renderMember(s) {
   const me = s.me;
   const active = s.phase === "active";
   $("welcome").textContent = me.name ? t("greeting", { name: me.name }) : t("greetingPlain");
+  const { left, line, note } = drawPath($("pathMine"), s, me.prep);
+  $("pathNote").textContent = note;
+  $("untilLine").textContent = line || (left <= 0 ? t("ramadanAfter") : "");
   if (active)
     $("dateLine").textContent =
       capital(t("weekdays")[weekday(s.today)]) + ", " + dayLabel(s.today);
@@ -202,11 +267,16 @@ function renderMember(s) {
   const behind = me.todayTop - me.today;
   $("nudge").textContent = !active
     ? t("waiting")
-    : !me.todayTop
-      ? t("nudgeFirst")
-      : behind <= 0
-        ? t("nudgeLead")
-        : t("nudgeBehind", { top: number.format(me.todayTop), n: number.format(behind + 1) });
+    : !me.today && me.streak
+      ? t("nudgeStreak", {
+          n: number.format(me.streak),
+          days: plural("streakUnit", me.streak),
+        })
+      : !me.todayTop
+        ? t("nudgeFirst")
+        : behind <= 0
+          ? t("nudgeLead")
+          : t("nudgeBehind", { top: number.format(me.todayTop), n: number.format(behind + 1) });
   $("myToday").parentElement.hidden = !active;
   $("add").hidden = !active;
   $("undo").hidden = !me.last;
@@ -217,7 +287,7 @@ function renderMember(s) {
     me.rank ? node("small", " " + t("statOf", { of: number.format(me.of) })) : "",
   );
   $("myWins").textContent = number.format(me.wins);
-  $("myMonths").textContent = number.format(me.months);
+  $("myStreak").textContent = number.format(me.streak);
   $("gap").hidden = !active;
   $("gap").textContent = !me.rank
     ? t("gapNone")
@@ -238,6 +308,26 @@ function renderMember(s) {
 
   $("link").hidden = me.hasLogin;
   $("login-name").textContent = me.login ?? "";
+}
+
+function renderIntro(s) {
+  const { left, day } = drawPath($("pathGuest"), s);
+  $("until").hidden = left <= 0 && !day;
+  $("untilNumber").textContent = left > 0 ? number.format(left) : day + ".";
+  $("untilLabel").textContent = left > 0 ? plural("countLabel", left) : t("ramadanDay");
+  if (s.phase !== "before")
+    $("status").textContent =
+      left > 0
+        ? t("ramadanOn", {
+            date: t("fullDate", { day: dayLabel(s.prep.ramadan), year: parts(s.prep.ramadan)[0] }),
+          })
+        : day
+          ? t("ramadanNow")
+          : t("ramadanAfter");
+  const today = s.rows.reduce((sum, row) => sum + row[1], 0);
+  const current = s.phase === "active" && s.period.from <= s.today && s.today <= s.period.to;
+  $("together").hidden = !current || !today;
+  $("together").textContent = t("together", { pages: pages(today) });
 }
 
 function renderPeriods(s) {
@@ -487,19 +577,12 @@ function render(s) {
   state = s;
   offset = s.now - Date.now();
   clearInterval(clockTimer);
-  if (s.phase === "before") {
-    if (visible()) clockTimer = setInterval(tick, 1000);
-  } else {
-    $("status").textContent = t("statusActive", {
-      month: monthLabel(s.month),
-      day: parts(s.today)[2],
-      days: parts(s.period.kind === "month" && !s.period.closed ? s.period.to : s.today)[2],
-    });
-  }
+  if (s.phase === "before" && visible()) clockTimer = setInterval(tick, 1000);
   $("intro").hidden = !!s.me;
   $("guest").hidden = !!s.me;
   $("member").hidden = !s.me;
   if (s.me) renderMember(s);
+  else renderIntro(s);
   tick();
   renderRanking(s);
   renderCalendar(s);
@@ -510,10 +593,7 @@ function render(s) {
 
 function celebrate(child) {
   const messages = t(child ? "cheerChild" : "cheerAdult");
-  const message = $("message");
-  message.textContent = messages[rotation++ % messages.length];
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (message.textContent = ""), 3600);
+  toast(messages[rotation++ % messages.length]);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!calm) {
     $("rose").classList.remove("pulse");
@@ -638,6 +718,41 @@ $("more").onclick = () => {
   renderRows();
 };
 $("rules").onclick = () => $("rulesDialog").showModal();
+
+// ---------- Dijeljenje ----------
+
+// Link nosi jezik, pa je i pregled u poruci na tom jeziku.
+const shareUrl = () => location.origin + "/?lang=" + lang;
+function toast(text) {
+  $("message").textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ($("message").textContent = ""), 3600);
+}
+function updateShare() {
+  const url = shareUrl();
+  const message = encodeURIComponent(t("shareText") + " " + url);
+  $("shareWhatsapp").href = "https://wa.me/?text=" + message;
+  $("shareViber").href = "viber://forward?text=" + message;
+  $("shareFacebook").href =
+    "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url);
+}
+// Na telefonu sistemsko dijeljenje nudi i Instagram, Viber, Telegram i ostalo.
+$("shareNative").hidden = !navigator.share;
+$("shareViber").hidden = !matchMedia("(pointer: coarse)").matches;
+$("shareNative").onclick = () =>
+  navigator.share({ title: t("title"), text: t("shareText"), url: shareUrl() }).catch(() => {});
+$("shareCopy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(shareUrl());
+  } catch {
+    const field = node("textarea", shareUrl());
+    document.body.append(field);
+    field.select();
+    document.execCommand("copy");
+    field.remove();
+  }
+  toast(t("shareCopied"));
+};
 window.addEventListener("storage", (e) => {
   if (visible() && (e.key === "nurToken" || e.key === null)) refresh();
 });
@@ -672,6 +787,14 @@ const asked = new URLSearchParams(location.search).get("lang");
 const choice = Object.hasOwn(texts, asked ?? "") ? asked : stored("nurLang");
 if (Object.hasOwn(texts, choice ?? "")) enter(choice);
 else {
-  drawRose($("gateRose"));
+  // Prije izbora jezika: dani do ramazana po satu u Beču, na oba jezika.
+  const { ramadan: start, eid } = document.documentElement.dataset;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Vienna" }).format(new Date());
+  const { left, day } = ramadan(today, start, eid);
+  $("gateNumber").textContent = left > 0 ? left : day ? day + "." : "";
+  $("gateCount").hidden = left <= 0 && !day;
+  for (const [id, language] of [["gateCountBs", "bs"], ["gateCountDe", "de"]])
+    $(id).textContent =
+      left > 0 ? plural("countLabel", left, language) : texts[language].ramadanDay;
   $("gate").hidden = false;
 }

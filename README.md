@@ -1,10 +1,22 @@
-# Nur — takmičenje u učenju Kur’ana
+# Priprema za ramazan 2027
 
-Aplikacija u kojoj učesnici upisuju pročitane stranice Kur’ana i prate anonimnu rang-listu. Dostupna je na bosanskom i njemačkom jeziku. Koristi Node.js 22+, Express i PostgreSQL. Klijent nema korak izgradnje.
+Aplikacija u kojoj učesnici svaki dan upisuju pročitane stranice Kur’ana, da ramazan dočekaju s navikom učenja, i prate anonimnu rang-listu. Dostupna je na bosanskom i njemačkom jeziku. Koristi Node.js 22+, Express i PostgreSQL. Klijent nema korak izgradnje.
+
+## Ramazan
+
+- Stranica odbrojava dane do prvog dana posta: **8. februara 2027.** Datum i prvi dan Bajrama (9. marta 2027.) su po takvimu i stoje u `quran-takmicenje/competition.js` (`RAMADAN`, `EID`). Ako se zvanični datum promijeni, mijenja se samo tu.
+- „Put do ramazana” ima po jedan krug za svaki dan od 1. januara do prvog dana posta, s Mjesecom kakav je te večeri. Dan s upisom je zlatan.
+- „Niz dana” broji dane zaredom s upisom. Današnji dan ga ne prekida dok ne prođe bez upisa.
+- U ramazanu stranica pokazuje koji je dan posta, a upisivanje se nastavlja i poslije njega.
+
+## Dijeljenje
+
+- Dio „Pozovi druge” ima dugmad za WhatsApp, Facebook i kopiranje linka. Na telefonu se dodaju Viber i sistemsko dijeljenje, koje nudi i Instagram, Telegram i ostale aplikacije.
+- Link nosi jezik (`?lang=bs` ili `?lang=de`), pa su naslov i opis u pregledu poruke na tom jeziku. Sliku pregleda daje `quran-takmicenje/public/og.png`.
 
 ## Pravila
 
-- Takmičenje traje od 1.1.2027., mjesec po mjesec. Dan i mjesec računaju se po vremenu u Beču (Europe/Vienna).
+- Upisuje se od 1.1.2027., mjesec po mjesec. Dan i mjesec računaju se po vremenu u Beču (Europe/Vienna).
 - Unos je od 1 do 604 stranice, najviše 604 dnevno. Posljednji današnji unos može se poništiti.
 - **Dnevna pobjeda:** u ponoć je dobija svako ko tog dana ima najviše stranica. Dan bez unosa nema pobjednika.
 - **Mjesečna pobjeda:** kad mjesec završi, dobija je svako ko u njemu ima najviše stranica. Izjednačeni dijele pobjedu.
@@ -28,7 +40,7 @@ Dok je učesnika malo, lista se dopunjuje simuliranim čitačima, da se u maloj 
 
 ## Jezik
 
-Pri prvom otvaranju prikazuje se samo izbor jezika (Bosanski ili Deutsch). Izbor se pamti i može se promijeniti u zaglavlju. Link s `?lang=de` ili `?lang=bs` preskače izbor. Svi tekstovi su u `quran-takmicenje/public/i18n.js`, a test provjerava da oba jezika imaju iste ključeve.
+Pri prvom otvaranju prikazuju se naslov na oba jezika, broj dana do ramazana i izbor jezika (Bosanski ili Deutsch). Izbor se pamti i može se promijeniti u zaglavlju. Link s `?lang=de` ili `?lang=bs` preskače izbor. Svi tekstovi su u `quran-takmicenje/public/i18n.js`, a test provjerava da oba jezika imaju iste ključeve.
 
 ## Lokalno pokretanje
 
