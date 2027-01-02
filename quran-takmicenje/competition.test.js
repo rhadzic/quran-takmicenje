@@ -9,6 +9,7 @@ import {
   EID, RAMADAN, addDays, clock, lastDay, months, period,
 } from "./competition.js";
 import { texts } from "./public/i18n.js";
+import { OPERATOR, legalLanguages, legalPage, legalText } from "./legal.js";
 
 const at = (s) => clock(new Date(s + "Z"));
 
@@ -117,7 +118,7 @@ async function people(client, names) {
   const result = {};
   for (const name of names)
     result[name] = client(
-      (await guest.post("/api/join", { email: email(name), password })).token,
+      (await guest.post("/api/join", { email: email(name), password, consent: true })).token,
     );
   return result;
 }
@@ -265,10 +266,16 @@ test("registration and login use an email and a password, without activation", a
     (await join({ email: email("ana"), password: " ANA@example.com " }, 400)).error,
     "password_same",
   );
-  const joined = await join({ email: " Ana.Anic@Example.COM ", password });
+  // Bez izričitog pristanka nema naloga.
+  for (const consent of [undefined, false, "on", 1])
+    assert.equal(
+      (await join({ email: email("ana"), password, consent }, 400)).error,
+      "consent_required",
+    );
+  const joined = await join({ email: " Ana.Anic@Example.COM ", password, consent: true });
   assert.deepEqual(Object.keys(joined), ["token"]);
   assert.equal(
-    (await join({ email: "ana.anic@example.com", password }, 409)).error,
+    (await join({ email: "ana.anic@example.com", password, consent: true }, 409)).error,
     "email_taken",
   );
   // Nalog radi odmah, bez potvrde emaila, i na drugom uređaju.
@@ -311,12 +318,12 @@ test("only failed logins count towards the limit", async (t) => {
   const client = await start(t);
   const guest = client();
   const account = { email: email("limit"), password };
-  await guest.post("/api/join", account);
+  await guest.post("/api/join", { ...account, consent: true });
   for (let i = 0; i < 20; i++) await guest.post("/api/login", account);
   for (let i = 0; i < 15; i++)
     await guest.post("/api/login", { ...account, password: "wrong-" + i }, 401);
   assert.equal((await guest.post("/api/login", account, 429)).error, "too_many_logins");
-  await guest.post("/api/join", { email: email("other"), password });
+  await guest.post("/api/join", { email: email("other"), password, consent: true });
 });
 
 test("the ranking shows numbers only: no names, emails or ids of others", async (t) => {
@@ -450,8 +457,8 @@ test("200 participants write at once and each sees their own place", async (t) =
   const tokens = Array.from({ length: 200 }, () => randomBytes(32).toString("hex"));
   await db.query(
     `WITH joined AS (
-       INSERT INTO qt_people(secret,username_key)
-       SELECT 'secret' || i, 'u' || i || '@example.com' FROM generate_series(1,200) i
+       INSERT INTO qt_people(secret,username_key,consent_at)
+       SELECT 'secret' || i, 'u' || i || '@example.com', now() FROM generate_series(1,200) i
        RETURNING id
      )
      INSERT INTO qt_sessions(person,token_hash) SELECT id, ($1::text[])[id] FROM joined`,
@@ -534,7 +541,7 @@ test("the old competition is archived: kept, hidden from the new ranking", async
   assert.deepEqual(archive.me.won, ["2026-12-15", "2026-12-29"]);
   assert.deepEqual(archive.champions, []);
   const guest = client();
-  const newcomer = client((await guest.post("/api/join", { email: email("new"), password })).token);
+  const newcomer = client((await guest.post("/api/join", { email: email("new"), password, consent: true })).token);
   for (const viewer of [guest, newcomer]) {
     const state = await viewer.get("/api/state?period=2026-12");
     assert.equal(state.period.id, "2027-01");
@@ -549,6 +556,12 @@ test("the old competition is archived: kept, hidden from the new ranking", async
   assert.deepEqual(await legacy.post("/api/credentials", account), { ok: true });
   assert.equal((await legacy.post("/api/credentials", account, 409)).error, "already_set");
   const device = client((await guest.post("/api/login", account)).token);
+  // Raniji nalog prije prvog novog upisa daje pristanak, jednom.
+  assert.equal((await device.get("/api/state")).me.consent, false);
+  assert.equal((await device.post("/api/entries", { pages: 9 }, 403)).error, "consent_required");
+  await guest.post("/api/consent", undefined, 401);
+  assert.deepEqual(await device.post("/api/consent"), { ok: true });
+  assert.equal((await legacy.get("/api/state")).me.consent, true);
   await device.post("/api/entries", { pages: 9 });
   const after = await legacy.get("/api/state");
   assert.deepEqual([after.me.login, after.me.today, after.me.total, after.me.rank], [account.email, 9, 9, 1]);
@@ -563,7 +576,7 @@ test("an earlier account with a username instead of an email can still log in", 
   const db = new PGlite();
   const client = await start(t, { db });
   const guest = client();
-  const joined = await guest.post("/api/join", { email: email("old"), password });
+  const joined = await guest.post("/api/join", { email: email("old"), password, consent: true });
   await db.query("UPDATE qt_people SET username_key='stari.nalog', name='Stari'");
   const login = await guest.post("/api/login", { email: " Stari.Nalog ", password });
   const { me } = await client(login.token).get("/api/state");
@@ -576,7 +589,7 @@ test("the list holds real people only: invented readers of an earlier version ar
   let date = new Date("2027-01-02T12:00Z");
   const client = await start(t, { db, now: () => date });
   const ana = client(
-    (await client().post("/api/join", { email: email("ana"), password })).token,
+    (await client().post("/api/join", { email: email("ana"), password, consent: true })).token,
   );
   await ana.post("/api/entries", { pages: 3 });
   // Baza kakvu je ostavila ranija verzija: oznaka na ljudima, njihovi unosi i sjeme rasporeda.
@@ -621,7 +634,7 @@ test("participants are everyone registered, also before their first entry", asyn
   let date = new Date("2027-01-05T12:00Z");
   const client = await start(t, { now: () => date });
   const join = async (name) =>
-    client((await client().post("/api/join", { email: email(name), password })).token);
+    client((await client().post("/api/join", { email: email(name), password, consent: true })).token);
   assert.equal((await client().get("/api/state")).people, 0);
 
   // Registracija se vidi odmah, i gostu, iako još niko ništa nije upisao.
@@ -652,7 +665,7 @@ test("the year closes on 1 January: the title of the year goes to the most pages
   const client = await start(t, { now: () => date });
   const at = (iso) => (date = new Date(iso + "Z"));
   const join = async (name) =>
-    client((await client().post("/api/join", { email: email(name), password })).token);
+    client((await client().post("/api/join", { email: email(name), password, consent: true })).token);
   const ana = await join("ana");
   const ben = await join("ben");
   await ana.post("/api/entries", { pages: 3 });
@@ -671,4 +684,100 @@ test("the year closes on 1 January: the title of the year goes to the most pages
   );
   assert.equal((await ben.get("/api/state?period=all")).years[0].mine, false);
   assert.equal((await client().get("/api/state")).years[0].mine, false);
+});
+
+test("the imprint and the privacy statement name the owner, in both languages", async (t) => {
+  // Bez ovih podataka Impressum ne vrijedi, pa se bez njih ne pušta.
+  assert.ok(OPERATOR.name.trim().includes(" "), "name");
+  assert.ok(OPERATOR.place.trim().length > 1, "place");
+  assert.match(OPERATOR.email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+
+  const client = await start(t);
+  const page = async (path) => {
+    const res = await client().asset(path);
+    assert.equal(res.status, 200, path);
+    assert.match(res.headers.get("content-type"), /^text\/html/);
+    assert.equal(res.headers.get("cache-control"), "no-cache");
+    assert.match(res.headers.get("content-security-policy"), /default-src 'self'/);
+    return res.text();
+  };
+  const mail = `href="mailto:${OPERATOR.email}"`;
+  for (const [path, lang, title, words] of [
+    ["/impressum", "de", "Impressum", ["§ 25 Mediengesetz", "Medieninhaber"]],
+    ["/impressum?lang=bs", "bs", "Impressum", ["Vlasnik i izdavač stranice"]],
+    ["/datenschutz?lang=de", "de", "Datenschutzerklärung", ["Art. 9 DSGVO", "Datenschutzbehörde", "Railway", "Konto löschen"]],
+    ["/datenschutz?lang=bs", "bs", "Izjava o privatnosti", ["član 9. GDPR-a", "Datenschutzbehörde", "Railway", "Obriši nalog"]],
+    ["/privatnost?lang=bs", "bs", "Izjava o privatnosti", []],
+    ["/datenschutz?lang=xx", "de", "Datenschutzerklärung", []],
+  ]) {
+    const html = await page(path);
+    assert.ok(html.includes(`<html lang="${lang}">`), path);
+    assert.ok(html.includes(`<h1>${title}</h1>`), path);
+    for (const text of [OPERATOR.name, OPERATOR.place, mail, ...words])
+      assert.ok(html.includes(text), path + " " + text);
+    assert.ok(!/<script|\{\{|undefined/.test(html), path);
+  }
+  // Oba jezika imaju isti sadržaj, dio po dio, i ništa ne izlazi neočišćeno.
+  const shape = (lang) =>
+    ["imprint", "privacy"].map((kind) =>
+      legalText(lang)[kind].blocks.map(([tag, value]) => tag + (tag === "ul" ? value.length : "")),
+    );
+  assert.deepEqual(legalLanguages, ["bs", "de"]);
+  assert.deepEqual(shape("bs"), shape("de"));
+  const odd = legalPage("imprint", "de", { name: "A <b>&", place: '"Wien"', email: "a@example.com" });
+  assert.ok(odd.includes("A &lt;b&gt;&amp;, &quot;Wien&quot;, Österreich"));
+  // Na stranici su linkovi prije i poslije izbora jezika, a tekst pristanka vodi na izjavu.
+  const html = await readFile(new URL("./public/index.html", import.meta.url), "utf8");
+  const gate = html.slice(html.indexOf('id="gate"'), html.indexOf('id="app"'));
+  for (const part of [gate, html.slice(html.indexOf('id="app"'))])
+    for (const path of ["/impressum", "/datenschutz"])
+      assert.ok(part.includes(`href="${path}"`), path);
+  const join = html.slice(html.indexOf('<form id="join"'), html.indexOf('<form id="login"'));
+  assert.match(join, /<input required type="checkbox" name="consent"/);
+  assert.ok(join.includes('href="/datenschutz"'));
+});
+
+test("an account can be deleted for good, with its entries and logins", async (t) => {
+  const db = new PGlite();
+  const client = await start(t, { db });
+  const { ana, ben } = await people(client, ["ana", "ben"]);
+  await ana.post("/api/entries", { pages: 12 });
+  await ben.post("/api/entries", { pages: 5 });
+  const elsewhere = client(
+    (await client().post("/api/login", { email: email("ana"), password })).token,
+  );
+  assert.equal((await client().delete("/api/account", { password }, 401)).error, "login_required");
+  // Pogrešna lozinka ne briše ništa i ne odjavljuje.
+  for (const wrong of [undefined, "", password + "x"])
+    assert.equal(
+      (await ana.delete("/api/account", { password: wrong }, 403)).error,
+      "password_wrong",
+    );
+  assert.equal((await ana.get("/api/state")).me.today, 12);
+
+  assert.deepEqual(await ana.delete("/api/account", { password }), { ok: true });
+  for (const gone of [ana, elsewhere]) await gone.get("/api/state", 401);
+  assert.equal(
+    (await client().post("/api/login", { email: email("ana"), password }, 401)).error,
+    "login_failed",
+  );
+  const state = await ben.get("/api/state");
+  assert.deepEqual([state.people, state.rows, state.mine], [1, [[5, 5, 0, 0]], 0]);
+  const count = async (table) =>
+    (await db.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n;
+  assert.deepEqual(
+    [await count("qt_people"), await count("qt_entries"), await count("qt_sessions")],
+    [1, 1, 1],
+  );
+  // Isti email može ponovo otvoriti nalog, od nule.
+  const again = client(
+    (await client().post("/api/join", { email: email("ana"), password, consent: true })).token,
+  );
+  assert.deepEqual((await again.get("/api/state")).me.total, 0);
+
+  // Raniji profil bez lozinke briše se samo svojim ključem.
+  const secret = randomBytes(32).toString("hex");
+  await db.query("INSERT INTO qt_people(name,secret) VALUES('Stari',$1)", [hash(secret)]);
+  assert.deepEqual(await client(secret).delete("/api/account"), { ok: true });
+  assert.equal(await count("qt_people"), 2);
 });

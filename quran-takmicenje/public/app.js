@@ -87,6 +87,9 @@ function applyTexts() {
     el.setAttribute("aria-label", t(el.dataset.i18nAriaLabel));
   for (const el of document.querySelectorAll("[data-i18n-placeholder]"))
     el.placeholder = t(el.dataset.i18nPlaceholder);
+  // Impressum i privatnost otvaraju se na odabranom jeziku.
+  for (const el of document.querySelectorAll("a[data-legal]"))
+    el.href = el.dataset.legal + "?lang=" + lang;
   for (const button of $("lang").children)
     button.setAttribute("aria-pressed", String(button.dataset.lang === lang));
   showError(lastError);
@@ -190,11 +193,11 @@ async function api(path, method = "GET", body) {
   if (!res.ok) throw new ApiError(data.error);
   return data;
 }
+const errorText = (code) =>
+  code ? (texts[lang]["error_" + code] ?? texts[lang].error_unavailable) : "";
 function showError(code) {
   lastError = code;
-  $("error").textContent = code
-    ? (texts[lang]["error_" + code] ?? texts[lang].error_unavailable)
-    : "";
+  $("error").textContent = errorText(code);
 }
 const report = (e) => showError(e instanceof ApiError ? e.code : "network");
 
@@ -550,6 +553,14 @@ function render(s) {
   $("member").hidden = !s.me;
   if (s.me) renderMember(s);
   else renderIntro(s);
+  // Raniji nalog bez pristanka: prvo pristanak, pa sve ostalo.
+  const ask = !!s.me && !s.me.consent;
+  if (ask && !$("consentDialog").open) {
+    $("consentError").textContent = "";
+    $("consentDialog").showModal();
+    $("consentDialog").scrollTop = 0;
+  } else if (!ask && $("consentDialog").open) $("consentDialog").close();
+  if (!s.me && $("deleteDialog").open) $("deleteDialog").close();
   tick();
   renderRanking(s);
   renderCalendar(s);
@@ -612,6 +623,7 @@ for (const path of ["join", "login", "credentials"]) {
     e.preventDefault();
     const form = new FormData(e.target);
     const data = { email: form.get("email"), password: form.get("password") };
+    if (path === "join") data.consent = form.get("consent") === "on";
     submit(async () => {
       const { token } = await api(path, "POST", data);
       if (token) localStorage.nurToken = token;
@@ -620,6 +632,48 @@ for (const path of ["join", "login", "credentials"]) {
     });
   };
 }
+
+// ---------- Pristanak i brisanje naloga ----------
+
+// Pristanak se ne može preskočiti: ili ga daš, ili se odjaviš.
+$("consentDialog").addEventListener("cancel", (e) => e.preventDefault());
+$("consentYes").onclick = async () => {
+  try {
+    await api("consent", "POST");
+    await refresh();
+  } catch (e) {
+    $("consentError").textContent = errorText(e instanceof ApiError ? e.code : "network");
+  }
+};
+$("consentNo").onclick = () => $("logout").click();
+
+$("deleteAccount").onclick = () => {
+  $("deleteForm").reset();
+  $("deleteError").textContent = "";
+  $("deletePassword").hidden = !state?.me?.hasLogin;
+  $("deleteDialog").showModal();
+  $("deleteDialog").scrollTop = 0;
+};
+$("deleteCancel").onclick = () => $("deleteDialog").close();
+$("deleteForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const button = e.target.querySelector(".danger");
+  button.disabled = true;
+  try {
+    await api("account", "DELETE", { password: new FormData(e.target).get("password") });
+    localStorage.removeItem("nurToken");
+    localStorage.removeItem("nurKnown");
+    $("deleteDialog").close();
+    chooseLogin(false);
+    await refresh();
+    toast(t("deleted"));
+  } catch (e) {
+    $("deleteError").textContent = errorText(e instanceof ApiError ? e.code : "network");
+  } finally {
+    button.disabled = false;
+  }
+};
+
 $("showJoin").onclick = () => chooseLogin(false);
 $("showLogin").onclick = () => chooseLogin(true);
 $("logout").onclick = () =>

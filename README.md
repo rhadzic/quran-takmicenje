@@ -25,10 +25,18 @@ Aplikacija u kojoj učesnici svaki dan upisuju proučene stranice Kur’ana, da 
 - **Mjesečna pobjeda:** kad mjesec završi, dobija je svako ko u njemu ima najviše stranica. Izjednačeni dijele pobjedu.
 - **Pobjednik godine:** kad godina završi, isto vrijedi za cijelu godinu.
 
+## Impressum i izjava o privatnosti
+
+- `/impressum` i `/datenschutz` (i `/privatnost`) su gotove stranice na njemačkom i bosanskom (`?lang=bs`). Linkovi stoje na izboru jezika i u dnu stranice.
+- Tekstovi i podaci o vlasniku stranice su u `quran-takmicenje/legal.js`. Test ne prolazi ako ime, mjesto ili email vlasnika nisu upisani.
+- Ako se promijeni hosting, obrada podataka ili vlasnik, treba ispraviti i te tekstove.
+
 ## Nalog i privatnost
 
 - Registracija i prijava idu preko emaila i lozinke. Email se ne potvrđuje i služi kao korisničko ime, pa se isti nalog koristi na svakom uređaju.
 - Lozinka se ne može vratiti, jer aplikacija ne šalje poruke.
+- Nalog se otvara samo uz izričit pristanak (kućica pri registraciji), jer se iz naloga vidi da neko uči Kur’an. Vrijeme pristanka se čuva. Raniji nalozi pristanak daju pri prvom otvaranju; bez njega nema novih upisa.
+- „Obriši nalog” odmah briše nalog, prijave i sve upise. Traži lozinku.
 - „Učesnici” su svi registrovani, i oni koji još ništa nisu upisali. Lista pokazuje one s upisom. Završeni mjesec i arhiva broje one koji su tada upisivali.
 - Rang-lista je anonimna. Odgovor servera sadrži samo brojeve: svoj red vidiš kao „Ti”, a ostali su „Anonimni korisnik”. Email i ime drugih učesnika nikad ne izlaze iz baze.
 - Preglednik čuva `nurToken` i odabrani jezik u `localStorage`. Baza čuva SHA-256 sažetak tokena i scrypt sažetak lozinke s nasumičnom soli.

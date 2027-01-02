@@ -56,6 +56,10 @@
         <button data-lang="bs" lang="bs">Bosanski</button>
         <button data-lang="de" lang="de">Deutsch</button>
       </div>
+      <p class="legal-links">
+        <a href="/impressum">Impressum</a>
+        <a href="/datenschutz"><span lang="de">Datenschutz</span> / <span lang="bs">Privatnost</span></a>
+      </p>
     </div>
     <img class="valley" src="valley.svg" alt="" />
   </section>
@@ -102,6 +106,11 @@
               <label><span data-i18n="password"></span>
                 <input required type="password" name="password" autocomplete="new-password"
                   minlength="8" maxlength="128" />
+              </label>
+              <label class="consent">
+                <input required type="checkbox" name="consent" />
+                <span><span data-i18n="consent"></span>
+                  <a href="/datenschutz" data-legal="/datenschutz" target="_blank" rel="noopener" data-i18n="consentLink"></a></span>
               </label>
               <button class="primary" data-i18n="joinButton"></button>
             </form>
@@ -185,7 +194,10 @@
             </section>
             <p id="session">
               <span id="login-name"></span>
-              <button id="logout" class="link" data-i18n="logout"></button>
+              <span class="actions">
+                <button id="deleteAccount" class="link" data-i18n="deleteAccount"></button>
+                <button id="logout" class="link" data-i18n="logout"></button>
+              </span>
             </p>
           </section>
 
@@ -261,6 +273,10 @@
         </div>
       </div>
     </main>
+    <footer class="legal-links">
+      <a href="/impressum" data-legal="/impressum" data-i18n="imprint"></a>
+      <a href="/datenschutz" data-legal="/datenschutz" data-i18n="privacy"></a>
+    </footer>
   </div>
 
   <dialog id="rulesDialog" aria-labelledby="rulesTitle">
@@ -272,6 +288,30 @@
     <p data-i18n="rules4"></p>
     <p data-i18n="rules5"></p>
     <form method="dialog"><button class="primary" data-i18n="close"></button></form>
+  </dialog>
+
+  <!-- Raniji nalozi pristanak daju ovdje, jednom. -->
+  <dialog id="consentDialog" aria-labelledby="consentTitle">
+    <h2 id="consentTitle" data-i18n="consentTitle"></h2>
+    <p data-i18n="consentIntro"></p>
+    <p><span data-i18n="consent"></span>
+      <a href="/datenschutz" data-legal="/datenschutz" target="_blank" rel="noopener" data-i18n="consentLink"></a></p>
+    <p id="consentError" class="alert" role="alert"></p>
+    <button id="consentYes" class="primary" data-i18n="consentYes"></button>
+    <button id="consentNo" data-i18n="logout"></button>
+  </dialog>
+
+  <dialog id="deleteDialog" aria-labelledby="deleteTitle">
+    <h2 id="deleteTitle" data-i18n="deleteTitle"></h2>
+    <p data-i18n="deleteText"></p>
+    <form id="deleteForm" method="post" class="fields">
+      <label id="deletePassword"><span data-i18n="password"></span>
+        <input type="password" name="password" autocomplete="current-password" maxlength="128" />
+      </label>
+      <p id="deleteError" class="alert" role="alert"></p>
+      <button class="danger" data-i18n="deleteButton"></button>
+      <button type="button" id="deleteCancel" data-i18n="cancel"></button>
+    </form>
   </dialog>
   <div id="message" role="status"></div>
   <noscript>Za ovu stranicu je potreban JavaScript. Für diese Seite wird JavaScript benötigt.</noscript>

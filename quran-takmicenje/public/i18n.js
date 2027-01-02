@@ -64,6 +64,22 @@ export const texts = {
       "Ovaj profil je vezan samo za ovaj preglednik. Dodaj email i lozinku da se možeš prijaviti na svakom uređaju.",
     linkButton: "Sačuvaj",
     logout: "Odjava",
+    deleteAccount: "Obriši nalog",
+    deleteTitle: "Obrisati nalog?",
+    deleteText:
+      "Brišu se tvoj email, lozinka i svi tvoji upisi, odmah i zauvijek. Ovo se ne može vratiti.",
+    deleteButton: "Obriši nalog zauvijek",
+    deleted: "Nalog je obrisan.",
+    cancel: "Odustani",
+    consent:
+      "Imam najmanje 14 godina i pristajem da se obrađuju moji podaci, iz kojih se vidi da učim Kur’an.",
+    consentLink: "Izjava o privatnosti",
+    consentTitle: "Još jedan korak",
+    consentIntro:
+      "Stranica je sada javna, pa za tvoj nalog treba tvoj pristanak. Ako ne želiš, odjavi se; nalog možeš i obrisati.",
+    consentYes: "Pristajem",
+    imprint: "Impressum",
+    privacy: "Privatnost",
 
     shareTitle: "Pozovi druge",
     shareHint: "Što nas je više, lakše je svaki dan otvoriti Mushaf.",
@@ -175,6 +191,8 @@ export const texts = {
     error_login_failed: "Pogrešan email ili lozinka.",
     error_session_invalid: "Prijava više ne vrijedi. Prijavi se ponovo.",
     error_login_required: "Prvo se prijavi.",
+    error_consent_required: "Za nalog treba tvoj pristanak. Označi kućicu iznad dugmeta.",
+    error_password_wrong: "Lozinka nije tačna.",
     error_already_set: "Email i lozinka su već postavljeni.",
     error_not_open: "Unos se otvara 1. januara u ponoć.",
     error_pages_invalid: "Upiši cijeli broj stranica, najmanje 1.",
@@ -253,6 +271,22 @@ export const texts = {
       "Dieses Profil ist nur an diesen Browser gebunden. Leg E-Mail und Passwort fest, damit du dich auf jedem Gerät anmelden kannst.",
     linkButton: "Speichern",
     logout: "Abmelden",
+    deleteAccount: "Konto löschen",
+    deleteTitle: "Konto löschen?",
+    deleteText:
+      "Deine E-Mail, dein Passwort und alle deine Einträge werden sofort und endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+    deleteButton: "Konto endgültig löschen",
+    deleted: "Das Konto ist gelöscht.",
+    cancel: "Abbrechen",
+    consent:
+      "Ich bin mindestens 14 Jahre alt und willige ein, dass meine Daten verarbeitet werden, aus denen hervorgeht, dass ich Koran lese.",
+    consentLink: "Datenschutzerklärung",
+    consentTitle: "Noch ein Schritt",
+    consentIntro:
+      "Die Seite ist jetzt öffentlich, deshalb braucht dein Konto deine Einwilligung. Wenn du das nicht möchtest, melde dich ab; du kannst das Konto auch löschen.",
+    consentYes: "Ich willige ein",
+    imprint: "Impressum",
+    privacy: "Datenschutz",
 
     shareTitle: "Lade andere ein",
     shareHint: "Je mehr wir sind, desto leichter fällt es, jeden Tag den Koran aufzuschlagen.",
@@ -364,6 +398,8 @@ export const texts = {
     error_login_failed: "E-Mail oder Passwort ist falsch.",
     error_session_invalid: "Die Anmeldung gilt nicht mehr. Melde dich noch einmal an.",
     error_login_required: "Melde dich zuerst an.",
+    error_consent_required: "Für ein Konto braucht es deine Einwilligung. Setz das Häkchen über der Schaltfläche.",
+    error_password_wrong: "Das Passwort stimmt nicht.",
     error_already_set: "E-Mail und Passwort sind schon festgelegt.",
     error_not_open: "Eintragen kannst du ab 1. Jänner um Mitternacht.",
     error_pages_invalid: "Gib eine ganze Seitenzahl ein, mindestens 1.",
