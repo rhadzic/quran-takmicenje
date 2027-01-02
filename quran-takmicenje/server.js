@@ -9,6 +9,7 @@ import {
   ARCHIVE, EID, PAGES, RAMADAN, START, addDays, clock, months, period,
 } from "./competition.js";
 import { texts } from "./public/i18n.js";
+import { legalPage } from "./legal.js";
 
 const hash = (s) => createHash("sha256").update(s).digest("hex");
 const newToken = () => randomBytes(32).toString("hex");
@@ -52,7 +53,8 @@ async function migrate(db) {
     username_key text unique, password_hash text)`);
   await db.query(`ALTER TABLE qt_people
     ADD COLUMN IF NOT EXISTS username_key text unique,
-    ADD COLUMN IF NOT EXISTS password_hash text`);
+    ADD COLUMN IF NOT EXISTS password_hash text,
+    ADD COLUMN IF NOT EXISTS consent_at timestamptz`);
   // Na listi su samo stvarni ljudi. Izmišljeni čitači iz ranije verzije brišu
   // se zajedno sa svojim unosima, a s njima i sve što im je služilo.
   await db.query(`DO $$ BEGIN
@@ -196,6 +198,14 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
   const page = await readFile(new URL("./public/index.html", import.meta.url), "utf8");
   const escape = (text) =>
     text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  // Impressum i izjava o privatnosti: gotove stranice, njemački ako jezik nije zadan.
+  app.get(["/impressum", "/datenschutz", "/privatnost"], (req, res) => {
+    const kind = req.path.startsWith("/impressum") ? "imprint" : "privacy";
+    res
+      .set("Cache-Control", "no-cache")
+      .type("html")
+      .send(legalPage(kind, req.query.lang === "bs" ? "bs" : "de"));
+  });
   app.get(["/", "/index.html"], (req, res) => {
     const asked = typeof req.query.lang === "string" && Object.hasOwn(texts, req.query.lang);
     const lang = asked ? req.query.lang : "bs";
@@ -242,11 +252,14 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
   app.post("/api/join", rateLimit(limit), async (req, res) => {
     const { email, password, error } = credentials(req.body);
     if (error) return res.status(400).json({ error });
+    // Nalog pokazuje da neko uči Kur'an, pa se otvara samo uz izričit pristanak.
+    if (req.body.consent !== true)
+      return res.status(400).json({ error: "consent_required" });
     const token = newToken();
     await db.query(
       `WITH joined AS (
-         INSERT INTO qt_people(secret,username_key,password_hash)
-         VALUES($1,$2,$3) RETURNING id
+         INSERT INTO qt_people(secret,username_key,password_hash,consent_at)
+         VALUES($1,$2,$3,now()) RETURNING id
        )
        INSERT INTO qt_sessions(person,token_hash) SELECT id,$4 FROM joined`,
       [hash(newToken()), email, await hashPassword(password), hash(token)],
@@ -281,7 +294,7 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
       return res.status(401).json({ error: "session_invalid" });
     req.tokenHash = hash(auth.slice(7));
     const { rows } = await db.query(
-      `SELECT id,name,child,username_key,password_hash FROM qt_people
+      `SELECT id,name,child,username_key,password_hash,consent_at FROM qt_people
        WHERE id=(SELECT person FROM qt_sessions WHERE token_hash=$1) OR secret=$1`,
       [req.tokenHash],
     );
@@ -293,6 +306,7 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
       child: row.child,
       hasLogin: Boolean(row.password_hash),
       login: row.username_key || null,
+      consent: Boolean(row.consent_at),
     };
     next();
   });
@@ -308,6 +322,35 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
       [email, await hashPassword(password), req.person.id],
     );
     if (!rows.length) return res.status(409).json({ error: "already_set" });
+    res.json({ ok: true });
+  });
+  // Raniji nalozi pristanak daju ovdje, jednom.
+  app.post("/api/consent", rateLimit(limit), async (req, res) => {
+    if (!req.person) return res.status(401).json({ error: "login_required" });
+    await db.query(
+      "UPDATE qt_people SET consent_at=coalesce(consent_at,now()) WHERE id=$1",
+      [req.person.id],
+    );
+    res.json({ ok: true });
+  });
+  // Brisanje naloga povlači pristanak: nestaju nalog, prijave i svi upisi.
+  app.delete("/api/account", rateLimit(loginLimit), async (req, res) => {
+    if (!req.person) return res.status(401).json({ error: "login_required" });
+    if (req.person.hasLogin) {
+      const password = typeof req.body?.password === "string" ? req.body.password : "";
+      const { rows } = await db.query("SELECT password_hash FROM qt_people WHERE id=$1", [
+        req.person.id,
+      ]);
+      // Nije 401: prijava i dalje vrijedi, pogrešna je samo lozinka.
+      if (!(await verifyPassword(password.slice(0, 128), rows[0]?.password_hash)))
+        return res.status(403).json({ error: "password_wrong" });
+    }
+    await db.query(
+      `WITH gone AS (DELETE FROM qt_entries WHERE person=$1)
+       DELETE FROM qt_people WHERE id=$1`,
+      [req.person.id],
+    );
+    version++;
     res.json({ ok: true });
   });
   app.post("/api/logout", rateLimit(limit), async (req, res) => {
@@ -417,6 +460,7 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
         name: me.name,
         child: me.child,
         hasLogin: me.hasLogin,
+        consent: me.consent,
         last: own.last,
         total: own.total,
         today: row?.today ?? 0,
@@ -474,6 +518,8 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
     }),
   );
   app.post("/api/entries", async (req, res) => {
+    // Bez pristanka nema novih upisa; raniji nalozi ga daju pri prvom otvaranju.
+    if (!req.person.consent) return res.status(403).json({ error: "consent_required" });
     const pages = req.body?.pages;
     if (!Number.isInteger(pages) || pages < 1)
       return res.status(400).json({ error: "pages_invalid" });
