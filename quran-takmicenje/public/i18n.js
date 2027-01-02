@@ -18,7 +18,6 @@ export const texts = {
     ramadanNow: "Ramazan šerif mubarek olsun!",
     ramadanAfter: "Ramazan 2027. je iza nas. Navika ostaje.",
     pathLabel: "Put do ramazana",
-    pathGuest: "Svaki krug je jedan dan do ramazana, s Mjesecom kakav je te večeri.",
     pathMine: "Zlatni krug je dan s tvojim upisom: {read} od {days}.",
     together: "Danas zajedno: {pages}",
 
@@ -210,7 +209,6 @@ export const texts = {
     ramadanNow: "Ramadan mubarak!",
     ramadanAfter: "Der Ramadan 2027 liegt hinter uns. Die Gewohnheit bleibt.",
     pathLabel: "Weg zum Ramadan",
-    pathGuest: "Jeder Kreis ist ein Tag bis zum Ramadan, mit dem Mond dieses Abends.",
     pathMine: "Ein goldener Kreis ist ein Tag mit deinem Eintrag: {read} von {days}.",
     together: "Heute gemeinsam: {pages}",
 

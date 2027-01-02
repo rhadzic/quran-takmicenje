@@ -32,15 +32,6 @@ Aplikacija u kojoj učesnici svaki dan upisuju proučene stranice Kur’ana, da 
 - Rang-lista je anonimna. Odgovor servera sadrži samo brojeve: svoj red vidiš kao „Ti”, a ostali su „Anonimni korisnik”. Email i ime drugih učesnika nikad ne izlaze iz baze.
 - Preglednik čuva `nurToken` i odabrani jezik u `localStorage`. Baza čuva SHA-256 sažetak tokena i scrypt sažetak lozinke s nasumičnom soli.
 
-## Simulirani čitači
-
-Dok je učesnika malo, lista se dopunjuje simuliranim čitačima, da se u maloj grupi ne može prepoznati ko je ko. Ima ih deset. Broj se mijenja varijablom `SIMULATED_READERS`, a `SIMULATED_READERS=0` ih gasi.
-
-- Svaki ima svoju naviku: 2 do 27 stranica na dan, u jednom do četiri unosa između 5 i 23 sata, a neke dane preskoči.
-- Na listi izgledaju kao ostali redovi i mogu imati najviše stranica u danu.
-- Titulu mjeseca i godine dobijaju samo pravi učesnici.
-- Ne mogu se prijaviti. Raspored zavisi od tajnog sjemena koje se pri prvom pokretanju upiše u bazu (`qt_settings`), pa se iz koda ne može izračunati.
-
 ## Jezik
 
 Pri prvom otvaranju prikazuju se naslov na oba jezika, broj dana do ramazana i izbor jezika (Bosanski ili Deutsch). Izbor se pamti i može se promijeniti u zaglavlju. Link s `?lang=de` ili `?lang=bs` preskače izbor. Svi tekstovi su u `quran-takmicenje/public/i18n.js`, a test provjerava da oba jezika imaju iste ključeve.
