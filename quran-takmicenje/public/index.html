@@ -16,6 +16,12 @@
   <meta name="twitter:card" content="summary_large_image" />
   <title>{{title}}</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <!-- Da se stranica može dodati na početni ekran kao aplikacija. -->
+  <link id="manifest" rel="manifest" href="manifest.webmanifest?lang={{lang}}" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta id="appTitle" name="apple-mobile-web-app-title" content="{{brand}}" />
   <link rel="preload" href="fonts/vollkorn-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css" />
@@ -199,6 +205,16 @@
                 <button id="logout" class="link" data-i18n="logout"></button>
               </span>
             </p>
+          </section>
+
+          <section id="install" class="panel" aria-labelledby="installTitle" hidden>
+            <h2 id="installTitle" data-i18n="installTitle"></h2>
+            <p class="hint" data-i18n="installText"></p>
+            <p id="installSteps"></p>
+            <div class="sharing">
+              <button id="installButton" class="primary" data-i18n="installButton" hidden></button>
+              <button id="installHide" class="link" data-i18n="installHide"></button>
+            </div>
           </section>
 
           <section id="share" class="panel" aria-labelledby="shareTitle">

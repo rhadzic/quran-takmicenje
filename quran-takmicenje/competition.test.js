@@ -781,3 +781,47 @@ test("an account can be deleted for good, with its entries and logins", async (t
   assert.deepEqual(await client(secret).delete("/api/account"), { ok: true });
   assert.equal(await count("qt_people"), 2);
 });
+
+test("the page can be added to the home screen as an app, in the language of the page", async (t) => {
+  const client = await start(t);
+  const guest = client();
+  for (const [query, lang, name, short] of [
+    ["?lang=de", "de", "Vorbereitung auf den Ramadan 2027", "Ramadan 2027"],
+    ["?lang=bs", "bs", "Priprema za ramazan 2027", "Ramazan 2027"],
+    ["", "bs", "Priprema za ramazan 2027", "Ramazan 2027"],
+    ["?lang=constructor", "bs", "Priprema za ramazan 2027", "Ramazan 2027"],
+  ]) {
+    const res = await guest.asset("/manifest.webmanifest" + query);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type"), /^application\/manifest\+json/);
+    assert.equal(res.headers.get("cache-control"), "no-cache");
+    const manifest = await res.json();
+    assert.deepEqual(
+      [manifest.name, manifest.short_name, manifest.lang, manifest.start_url],
+      [name, short, lang, "/?lang=" + lang],
+    );
+    assert.deepEqual([manifest.display, manifest.scope, manifest.id], ["standalone", "/", "/"]);
+    // Android traži ikone od 192 i 512 tačaka i jednu koju smije rezati u krug.
+    assert.deepEqual(
+      manifest.icons.map((icon) => icon.sizes + (icon.purpose ?? "")),
+      ["192x192", "512x512", "512x512maskable"],
+    );
+    for (const icon of manifest.icons) {
+      const image = await guest.asset(icon.src);
+      assert.equal(image.status, 200, icon.src);
+      assert.equal(image.headers.get("content-type"), "image/png");
+    }
+  }
+  const html = await (await guest.asset("/?lang=de")).text();
+  assert.ok(html.includes('rel="manifest" href="manifest.webmanifest?lang=de"'));
+  assert.ok(html.includes('name="apple-mobile-web-app-title" content="Ramadan 2027"'));
+  assert.ok(html.includes('rel="apple-touch-icon" href="apple-touch-icon.png"'));
+  const touch = await guest.asset("/apple-touch-icon.png");
+  assert.deepEqual([touch.status, touch.headers.get("content-type")], [200, "image/png"]);
+  // Radnik koji stranicu otvara i bez mreže: stiže svjež i nikad ne čuva podatke.
+  const worker = await guest.asset("/sw.js");
+  assert.equal(worker.status, 200);
+  assert.match(worker.headers.get("content-type"), /javascript/);
+  assert.equal(worker.headers.get("cache-control"), "no-cache");
+  assert.ok((await worker.text()).includes('url.pathname.startsWith("/api/")'));
+});

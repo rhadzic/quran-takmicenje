@@ -206,6 +206,37 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
       .type("html")
       .send(legalPage(kind, req.query.lang === "bs" ? "bs" : "de"));
   });
+  // Opis aplikacije za početni ekran telefona, na jeziku stranice.
+  app.get("/manifest.webmanifest", (req, res) => {
+    const lang = Object.hasOwn(texts, String(req.query.lang)) ? req.query.lang : "bs";
+    res
+      .set("Cache-Control", "no-cache")
+      .type("application/manifest+json")
+      .send(
+        JSON.stringify({
+          id: "/",
+          name: texts[lang].title,
+          short_name: texts[lang].brand,
+          description: texts[lang].ogDescription,
+          lang,
+          start_url: "/?lang=" + lang,
+          scope: "/",
+          display: "standalone",
+          background_color: "#faf8f1",
+          theme_color: "#163f39",
+          icons: [
+            { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+            { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+            {
+              src: "/icons/icon-maskable-512.png",
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "maskable",
+            },
+          ],
+        }),
+      );
+  });
   app.get(["/", "/index.html"], (req, res) => {
     const asked = typeof req.query.lang === "string" && Object.hasOwn(texts, req.query.lang);
     const lang = asked ? req.query.lang : "bs";
@@ -213,6 +244,7 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
     const values = {
       lang,
       title: texts[lang].title,
+      brand: texts[lang].brand,
       description: asked
         ? texts[lang].ogDescription
         : texts.bs.ogDescription + " " + texts.de.ogDescription,
