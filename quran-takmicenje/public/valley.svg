@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 600">
+ <defs>
+  <filter id="paper"><feTurbulence baseFrequency=".48" numOctaves="3" stitchTiles="stitch"/></filter>
+  <path id="tree" d="M0 0Q-26 8 0-145Q24-7 0 0"/>
+  <g id="grove"><use href="#tree"/><use href="#tree" transform="translate(18) scale(.67)"/><use href="#tree" transform="translate(34) scale(.87)"/></g>
+  <g id="window" fill="#163f39"><path d="M0 0v-19q0-5 5-9 5 4 5 9V0Z"/><path fill="#d9b670" d="M4-21h2v18H4z"/></g>
+  <g id="tower">
+   <path fill="#f3e5c4" d="M-10 0l3-230H7L10 0"/>
+   <path fill="#729083" d="M0 0v-230h7L10 0"/>
+   <path fill="#214f46" d="M-12-228 0-298l12 70zM-16-190h32l-8 15H-8zM-16-203h32v3h-32z"/>
+   <path stroke="#214f46" stroke-width="10" stroke-dasharray="2 3" d="M-16-195h32"/>
+   <path stroke="#ad7933" stroke-width="2" d="M0-292v-16"/>
+   <circle cy="-303" r="3" fill="#ad7933"/>
+  </g>
+ </defs>
+ <path fill="#eee7d5" d="M0 0h480v600H0z"/>
+ <path fill="#c29446" d="M176 106a42 42 0 1 0 50 56 36 36 0 0 1-50-56"/>
+ <path fill="none" stroke="#38594e" stroke-width="2" d="M238 217q9-2 14 4 3-9 14-11m-49 32q7-2 11 3 3-6 10-7m34-43q7-3 10 2 3-6 9-7"/>
+ <path fill="#c8d0bb" d="M0 225l63 42 46 8 62 44 43-22 26 6 80-35 42 9 118-63v386H0"/>
+ <path fill="#97ad99" d="M0 246q97 90 181 98l92 38 207-115v333H0"/>
+ <path fill="#698e7e" d="M480 292q-71 12-155 63T0 434v166h480"/>
+ <path fill="#416e60" d="M0 335q56 38 104 46t206 87v132H0"/>
+ <use href="#tower" transform="translate(340 455)"/>
+ <use href="#tower" transform="translate(142 467) scale(.66)"/>
+ <path fill="#f3e5c4" d="M156 510V385h154v125"/>
+ <path fill="#afbaa2" d="M256 385h54v125h-54z"/>
+ <path stroke="#ae803e" stroke-width="3" d="M233 324v-34"/>
+ <circle cx="233" cy="301" r="5" fill="#b68e4d"/>
+ <path fill="#27584f" d="M150 386q8-56 83-77 76 21 83 77z"/>
+ <path fill="#45786a" d="M150 386q8-56 83-77-42 26-38 77"/>
+ <path stroke="#123f37" stroke-width="6" d="M149 386h168"/>
+ <use href="#window" x="170" y="426"/><use href="#window" x="193" y="426"/><use href="#window" x="216" y="426"/><use href="#window" x="239" y="426"/><use href="#window" x="267" y="426"/><use href="#window" x="289" y="426"/>
+ <path fill="#27584f" d="M97 466q4-33 42-41 38 8 42 41m91 0q4-33 42-41 38 8 42 41"/>
+ <path fill="#e2d6b7" d="M97 466h259v55H97z"/>
+ <g fill="#255649"><use href="#grove" transform="translate(48 485) scale(1.5)"/><use href="#grove" transform="translate(378 493)"/><path d="M0 423Q240 556 480 401v199H0"/></g>
+ <g fill="#123d36"><use href="#grove" transform="translate(426 557) scale(1.65)"/><use href="#grove" transform="translate(120 558) scale(.8)"/><path d="M0 470q72 4 139 42t341-54v142H0"/></g>
+ <path filter="url(#paper)" opacity=".21" d="M0 0h480v600H0z"/>
+</svg>
