@@ -251,6 +251,8 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
        INSERT INTO qt_sessions(person,token_hash) SELECT id,$4 FROM joined`,
       [hash(newToken()), email, await hashPassword(password), hash(token)],
     );
+    // Novi učesnik se odmah vidi u broju učesnika.
+    version++;
     res.json({ token });
   });
   app.post("/api/login", rateLimit(loginLimit), async (req, res) => {
@@ -337,11 +339,16 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
     let shown = period(String(req.query.period ?? ""), time) ?? current;
     // Arhivu vide samo oni koji su u njoj učestvovali.
     if (shown.kind === "archive" && !own?.archived) shown = current;
-    const [table, live, monthly] = await Promise.all([
+    const [table, live, monthly, registered] = await Promise.all([
       board(shown, time.today),
       board(current, time.today),
       champions(time),
+      cached("people", async () =>
+        (await db.query("SELECT count(*)::int AS n FROM qt_people")).rows[0].n),
     ]);
+    // Učesnik je svako ko se registrovao, i prije prvog upisa. U završenom
+    // mjesecu i u arhivi broje se oni koji su tada upisivali.
+    const people = shown.closed ? table.list.length : registered;
 
     const rows = table.list.map((row) => [
       row.total,
@@ -421,7 +428,7 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
           since.filter((day) => day.key < RAMADAN).map((day) => [day.key, day.pages]),
         ),
         rank: row ? live.ranks[place] : null,
-        of: live.list.length,
+        of: registered,
         above,
         todayTop: live.tops.get(time.today) ?? 0,
         days: Object.fromEntries(read.map((day) => [day.key, day.pages])),
@@ -440,6 +447,7 @@ export async function createApp(db, now = () => new Date(), { cacheMs = 5000 } =
       months: own?.archived ? [ARCHIVE.id, ...months(time)] : months(time),
       prep: { from: START, ramadan: RAMADAN, eid: EID },
       period: shown,
+      people,
       rows,
       mine,
       record,
