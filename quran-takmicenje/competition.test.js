@@ -173,8 +173,16 @@ test("both languages have the same texts and cover every label in the page", asy
   const script = await readFile(new URL("./public/app.js", import.meta.url), "utf8");
   for (const [, key] of script.matchAll(/\bt\("([A-Za-z_]+)"/g))
     assert.ok(key in texts.bs, "missing text: " + key);
-  // Stara zajednička brojka više ne postoji.
+  // Stara zajednička brojka više ne postoji, a hatma je samo u pravilu da nije obavezna.
   assert.ok(!/zajedni[čc]k\w* hatm/i.test(html + script + JSON.stringify(texts)));
+  assert.ok(!/hatm|rose|džuz|dschuz/i.test(html + script));
+  // Broj 604 se nigdje ne ispisuje: ni u stranici ni u tekstovima.
+  assert.ok(!html.replace(/<symbol[^]*?<\/symbol>/g, "").includes("604"));
+  assert.ok(!JSON.stringify(texts).includes("604"));
+  for (const lang of ["bs", "de"]) {
+    const mentions = Object.entries(texts[lang]).filter(([, text]) => /hatm/i.test(JSON.stringify(text)));
+    assert.deepEqual(mentions.map(([key]) => key), ["rulesPages"], lang);
+  }
 });
 
 test("the link preview names the Ramadan preparation in the language of the link", async (t) => {
@@ -343,7 +351,7 @@ test("the ranking shows numbers only: no names, emails or ids of others", async 
   assert.equal(JSON.stringify(await client().get("/api/state")).includes('"me":null'), true);
 });
 
-test("entries open on 1 January, one hatma a day at most, undo only for today", async (t) => {
+test("entries open on 1 January, a quiet daily cap, undo only for today", async (t) => {
   let date = new Date("2026-12-31T20:00Z");
   const client = await start(t, { now: () => date });
   const guest = client();
@@ -359,8 +367,9 @@ test("entries open on 1 January, one hatma a day at most, undo only for today", 
     ["before", "2027-01", "2027-01", 1, 0],
   );
   date = new Date("2026-12-31T23:00Z");
-  for (const n of [0, 605, 2.1, "5", null])
+  for (const n of [0, -3, 2.1, "5", null])
     assert.equal((await entry(n, 400)).error, "pages_invalid");
+  for (const n of [605, 1e9, 1e12]) assert.equal((await entry(n, 400)).error, "day_limit");
   await entry(5);
   await entry(3);
   assert.equal((await state()).me.today, 8);

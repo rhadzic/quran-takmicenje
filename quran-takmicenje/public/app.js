@@ -8,8 +8,8 @@ const node = (tag, text = "", cls = "") => {
   return n;
 };
 const SVG = "http://www.w3.org/2000/svg";
-const PAGES = 604;
-const JUZ = 30;
+// Tiha gornja granica protiv greške u kucanju. Na stranici se ne ispisuje.
+const LIMIT = 604;
 const TOP = 10;
 const visible = () => document.visibilityState === "visible";
 const stored = (key) => {
@@ -104,30 +104,6 @@ function setLang(next) {
   number = new Intl.NumberFormat(lang === "de" ? "de" : bs);
   applyTexts();
   if (state) render(state);
-}
-
-// Rozeta s 30 latica: jedna latica je jedan džuz.
-function drawRose(svg, filled = 0, partial = false, label = "") {
-  const key = filled + " " + partial + " " + label;
-  if (svg.dataset.drawn === key) return;
-  svg.dataset.drawn = key;
-  svg.replaceChildren();
-  for (let i = 0; i < JUZ; i++) {
-    const petal = document.createElementNS(SVG, "path");
-    petal.setAttribute("d", "M0-27C5-35 5-48 0-56C-5-48-5-35 0-27Z");
-    petal.setAttribute("transform", "rotate(" + i * 12 + ")");
-    if (i < filled) petal.setAttribute("class", "on");
-    else if (i === filled && partial) petal.setAttribute("class", "part");
-    petal.style.animationDelay = i * 30 + "ms";
-    svg.append(petal);
-  }
-  if (label) {
-    const text = document.createElementNS(SVG, "text");
-    text.setAttribute("text-anchor", "middle");
-    text.setAttribute("y", "7");
-    text.textContent = label;
-    svg.append(text);
-  }
 }
 
 // Mjesec kakav je te večeri: srednja lunacija, računato od mlađaka pred ramazan.
@@ -256,9 +232,16 @@ function renderMember(s) {
   const me = s.me;
   const active = s.phase === "active";
   $("welcome").textContent = me.name ? t("greeting", { name: me.name }) : t("greetingPlain");
-  const { left, line, note } = drawPath($("pathMine"), s, me.prep);
+  // Mlađak s brojem: dani do ramazana, a u ramazanu dan posta.
+  const { left, day, note } = drawPath($("pathMine"), s, me.prep);
   $("pathNote").textContent = note;
-  $("untilLine").textContent = line || (left <= 0 ? t("ramadanAfter") : "");
+  const counting = left > 0 || day > 0;
+  $("moonbox").hidden = !counting;
+  $("moonbox").parentElement.classList.toggle("plain", !counting);
+  $("moonNumber").textContent = left > 0 ? number.format(left) : day + ".";
+  $("moonLabel").textContent = left > 0 ? plural("countLabel", left) : t("ramadanDay");
+  $("untilLine").textContent = counting ? "" : t("ramadanAfter");
+  $("totalLine").textContent = t("totalLine", { pages: pages(me.total) });
   if (active)
     $("dateLine").textContent =
       capital(t("weekdays")[weekday(s.today)]) + ", " + dayLabel(s.today);
@@ -294,17 +277,6 @@ function renderMember(s) {
     : me.above === null
       ? t("gapLead")
       : t("gapNext", { n: number.format(me.above - me.month + 1) });
-
-  // Napredak se računa od početka takmičenja. Na punoj hatmi rozeta ostaje puna.
-  const round = Math.max(1, Math.ceil(me.total / PAGES));
-  const read = me.total - (round - 1) * PAGES;
-  const juz = Math.floor((read * JUZ) / PAGES);
-  $("hatmaTitle").textContent = t("hatmaTitle", { n: round });
-  $("hatmaPages").textContent = t("hatmaPages", { pages: number.format(read) });
-  $("hatmaJuz").textContent =
-    read === PAGES ? t("hatmaDone") : t("hatmaJuz", { n: Math.min(JUZ, juz + 1) });
-  drawRose($("rose"), juz, read * JUZ > juz * PAGES, String(read));
-  $("rose").setAttribute("aria-label", t("hatmaAria", { pages: read }));
 
   $("link").hidden = me.hasLogin;
   $("login-name").textContent = me.login ?? "";
@@ -587,6 +559,7 @@ function render(s) {
   renderRanking(s);
   renderCalendar(s);
   renderTitles(s);
+  updateShare();
 }
 
 // ---------- Radnje ----------
@@ -596,9 +569,9 @@ function celebrate(child) {
   toast(messages[rotation++ % messages.length]);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!calm) {
-    $("rose").classList.remove("pulse");
-    void $("rose").getBoundingClientRect();
-    $("rose").classList.add("pulse");
+    $("myToday").classList.remove("pulse");
+    void $("myToday").getBoundingClientRect();
+    $("myToday").classList.add("pulse");
   }
   if (child && !calm) {
     for (let i = 0; i < 60; i++) {
@@ -652,7 +625,7 @@ async function submit(action) {
 function updateAddButton() {
   const n = Number($("pages").value);
   $("addButton").textContent =
-    Number.isInteger(n) && n >= 1 && n <= PAGES
+    Number.isInteger(n) && n >= 1 && n <= LIMIT
       ? t("addButtonN", { n: number.format(n) })
       : t("addButton");
 }
@@ -693,7 +666,7 @@ $("pages").oninput = updateAddButton;
 for (const button of $("quick").children) {
   button.onclick = () => {
     const sum = (Number($("pages").value) || 0) + Number(button.dataset.add);
-    $("pages").value = Math.min(PAGES, sum);
+    $("pages").value = Math.min(LIMIT, sum);
     updateAddButton();
   };
 }
@@ -723,35 +696,156 @@ $("rules").onclick = () => $("rulesDialog").showModal();
 
 // Link nosi jezik, pa je i pregled u poruci na tom jeziku.
 const shareUrl = () => location.origin + "/?lang=" + lang;
+const untilRamadan = () =>
+  state ? ramadan(state.today, state.prep.ramadan, state.prep.eid) : { left: 0, day: 0 };
+function shareText() {
+  const { left } = untilRamadan();
+  return left > 0
+    ? t("shareTextCount", { n: number.format(left), label: plural("countLabel", left) })
+    : t("shareText");
+}
 function toast(text) {
   $("message").textContent = text;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => ($("message").textContent = ""), 3600);
 }
-function updateShare() {
-  const url = shareUrl();
-  const message = encodeURIComponent(t("shareText") + " " + url);
-  $("shareWhatsapp").href = "https://wa.me/?text=" + message;
-  $("shareViber").href = "viber://forward?text=" + message;
-  $("shareFacebook").href =
-    "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url);
-}
-// Na telefonu sistemsko dijeljenje nudi i Instagram, Viber, Telegram i ostalo.
-$("shareNative").hidden = !navigator.share;
-$("shareViber").hidden = !matchMedia("(pointer: coarse)").matches;
-$("shareNative").onclick = () =>
-  navigator.share({ title: t("title"), text: t("shareText"), url: shareUrl() }).catch(() => {});
-$("shareCopy").onclick = async () => {
+async function copy(text) {
   try {
-    await navigator.clipboard.writeText(shareUrl());
+    await navigator.clipboard.writeText(text);
   } catch {
-    const field = node("textarea", shareUrl());
+    const field = node("textarea", text);
     document.body.append(field);
     field.select();
     document.execCommand("copy");
     field.remove();
   }
+}
+function updateShare() {
+  const url = shareUrl();
+  const text = shareText();
+  const link = encodeURIComponent(url);
+  const words = encodeURIComponent(text);
+  const message = encodeURIComponent(text + " " + url);
+  $("shareMessage").replaceChildren(text + " ", node("b", url));
+  $("shareWhatsapp").href = "https://wa.me/?text=" + message;
+  $("shareViber").href = "viber://forward?text=" + message;
+  $("shareTelegram").href = "https://t.me/share/url?url=" + link + "&text=" + words;
+  $("shareInstagram").href = "https://www.instagram.com/direct/inbox/";
+  $("shareFacebook").href = "https://www.facebook.com/sharer/sharer.php?u=" + link;
+  $("shareMessenger").href = "fb-messenger://share/?link=" + link;
+  $("shareX").href = "https://x.com/intent/post?text=" + words + "&url=" + link;
+  $("shareLinkedin").href = "https://www.linkedin.com/sharing/share-offsite/?url=" + link;
+  $("shareMail").href =
+    "mailto:?subject=" + encodeURIComponent(t("title")) + "&body=" + message;
+  $("shareSms").href = "sms:?&body=" + message;
+  $("shareNote").textContent = "";
+  drawStory();
+}
+
+// Slika za story: mlađak s brojem dana, naslov i adresa. Crta se u pregledniku.
+async function drawStory() {
+  const canvas = $("storyCanvas");
+  const { left, day } = untilRamadan();
+  const key = [lang, location.host, left, day].join();
+  if (canvas.dataset.drawn === key) return;
+  canvas.dataset.drawn = key;
+  const figure = left > 0 ? String(left) : day ? day + "." : "";
+  const label = left > 0 ? plural("countLabel", left) : day ? t("ramadanDay") : "";
+  const title = t("title");
+  const line = t("storyLine");
+  await Promise.all([
+    document.fonts.load("800 88px Vollkorn", title),
+    document.fonts.load("800 240px Lexend", figure + label + line + location.host),
+  ]);
+  if (canvas.dataset.drawn !== key) return;
+  const c = canvas.getContext("2d");
+  const disc = (x, y, r, colour) => {
+    c.fillStyle = colour;
+    c.beginPath();
+    c.arc(x, y, r, 0, 2 * Math.PI);
+    c.fill();
+  };
+  // Prelama tekst tako da redovi budu što ujednačeniji.
+  const lines = (text, width) => {
+    const words = text.split(" ");
+    const count = Math.ceil(c.measureText(text).width / width);
+    const target = c.measureText(text).width / count;
+    const rows = [""];
+    for (const word of words) {
+      const row = rows[rows.length - 1];
+      const next = row ? row + " " + word : word;
+      if (row && rows.length < count && c.measureText(next).width > target + 40) rows.push(word);
+      else rows[rows.length - 1] = next;
+    }
+    return rows;
+  };
+  const write = (text, y, font, colour, width = 900, leading = 1.12) => {
+    c.font = font;
+    c.fillStyle = colour;
+    const size = parseInt(font.match(/(\d+)px/)[1]);
+    for (const row of lines(text, width)) {
+      c.fillText(row, 540, y);
+      y += size * leading;
+    }
+    return y;
+  };
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  disc(540, 960, 2000, "#0b6b50");
+  disc(557, 617, 246, "#f0cf7a");
+  disc(506, 572, 210, "#0b6b50");
+  write(figure, 580, "800 230px Lexend", "#f5f8f1");
+  let y = write(label, 960, "500 58px Lexend", "#f5f8f1") + 90;
+  y = write(title, y, "800 92px Vollkorn", "#f5f8f1") + 40;
+  y = write(line, y, "400 44px Lexend", "#c9e2d7", 860, 1.4) + 50;
+  // Adresa se smanjuje dok ne stane u širinu.
+  let size = 44;
+  do c.font = "600 " + size-- + "px Lexend";
+  while (c.measureText(location.host).width > 900 && size > 20);
+  c.fillStyle = "#f0cf7a";
+  c.fillText(location.host, 540, y);
+}
+const storyFile = () =>
+  new Promise((resolve) =>
+    $("storyCanvas").toBlob(
+      (blob) => resolve(new File([blob], "ramazan-2027.png", { type: "image/png" })),
+      "image/png",
+    ),
+  );
+
+// Na telefonu se vide i Viber, Messenger i SMS, a „Više” otvara sistemsko dijeljenje.
+const touch = matchMedia("(pointer: coarse)").matches;
+for (const item of document.querySelectorAll("#networks [data-touch]")) item.hidden = !touch;
+$("shareNative").parentElement.hidden = !navigator.share;
+$("storyShare").hidden = !navigator.canShare?.({
+  files: [new File([""], "ramazan-2027.png", { type: "image/png" })],
+});
+$("shareNative").onclick = () =>
+  navigator.share({ title: t("title"), text: shareText(), url: shareUrl() }).catch(() => {});
+$("shareCopy").onclick = async () => {
+  await copy(shareUrl());
   toast(t("shareCopied"));
+};
+// Instagram nema dijeljenje linkom: poruka se kopira, a Instagram se otvara u novoj kartici.
+$("shareInstagram").onclick = () => {
+  copy(shareText() + " " + shareUrl());
+  $("shareNote").textContent = t("shareInstagramNote");
+};
+$("storyShare").onclick = async () => {
+  copy(shareUrl());
+  const file = await storyFile();
+  await navigator.share({ files: [file] }).catch(() => {});
+  $("shareNote").textContent = t("storyNote");
+};
+$("storySave").onclick = async () => {
+  copy(shareUrl());
+  const file = await storyFile();
+  const link = node("a");
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  $("shareNote").textContent = t("storyNote");
 };
 window.addEventListener("storage", (e) => {
   if (visible() && (e.key === "nurToken" || e.key === null)) refresh();

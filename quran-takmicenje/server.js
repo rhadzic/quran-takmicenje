@@ -468,9 +468,10 @@ export async function createApp(
   );
   app.post("/api/entries", async (req, res) => {
     const pages = req.body?.pages;
-    if (!Number.isInteger(pages) || pages < 1 || pages > PAGES)
+    if (!Number.isInteger(pages) || pages < 1)
       return res.status(400).json({ error: "pages_invalid" });
-    // Dnevno najviše jedna hatma.
+    // Tiha gornja granica po danu, protiv greške u kucanju. Stranica je ne spominje.
+    if (pages > PAGES) return res.status(400).json({ error: "day_limit" });
     const { rows } = await db.query(
       `INSERT INTO qt_entries(person,date,pages)
        SELECT $1::int, $2::date, $3::int

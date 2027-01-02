@@ -8,7 +8,7 @@ export const texts = {
     rules: "Pravila",
     heroTitle: "Priprema za ramazan 2027",
     heroText:
-      "Učimo Kur’an svaki dan, da ramazan dočekamo s navikom. Upiši stranice koje pročitaš i motiviši druge.",
+      "Učimo Kur’an svaki dan, da ramazan dočekamo s navikom i da jedni druge motivišemo. Upiši koliko stranica proučiš: broji se svaka, i kad istu učiš više puta.",
     statusBefore: "Počinje 1. januara 2027. Još {time}.",
     countLabel: { one: "dan do ramazana", few: "dana do ramazana", other: "dana do ramazana" },
     countLine: "Još {n} {label}",
@@ -37,7 +37,10 @@ export const texts = {
     greeting: "Selam, {name}!",
     greetingPlain: "Selam!",
     todayLabel: { one: "stranica danas", few: "stranice danas", other: "stranica danas" },
-    pagesLabel: "Broj pročitanih stranica",
+    pagesLabel: "Broj proučenih stranica",
+    pagesPlaceholder: "Broj stranica",
+    countsNote: "Broji se svaka proučena stranica, i kad istu učiš više puta.",
+    totalLine: "Ukupno od 1. januara: {pages}",
     quickLabel: "Dodaj broju stranica",
     addButton: "Upiši",
     addButtonN: "Upiši {n} str.",
@@ -59,12 +62,6 @@ export const texts = {
     gapNext: "Još {n} str. do boljeg mjesta.",
     gapNone: "Upiši prve stranice i ulaziš na listu.",
 
-    hatmaTitle: "{n}. hatma",
-    hatmaPages: "{pages} od 604 str.",
-    hatmaJuz: "džuz {n} od 30",
-    hatmaDone: "Hatma je završena, mašaAllah.",
-    hatmaAria: "Napredak hatme: {pages} od 604 stranice",
-
     linkTitle: "Postavi email i lozinku",
     linkText:
       "Ovaj profil je vezan samo za ovaj preglednik. Dodaj email i lozinku da se možeš prijaviti na svakom uređaju.",
@@ -73,11 +70,24 @@ export const texts = {
 
     shareTitle: "Pozovi druge",
     shareHint: "Što nas je više, lakše je svaki dan otvoriti Mushaf.",
-    shareNative: "Podijeli",
+    shareNative: "Više",
+    shareMail: "E-mail",
     shareCopy: "Kopiraj link",
     shareCopied: "Link je kopiran.",
+    shareInstagramNote:
+      "Poruka s linkom je kopirana. Zalijepi je u Instagram poruku, ili podijeli sliku ispod kao story.",
     shareText:
       "Priprema za ramazan 2027: učimo Kur’an svaki dan, da ramazan dočekamo s navikom. Pridruži se:",
+    shareTextCount:
+      "Još {n} {label}! Učimo Kur’an svaki dan, da ga dočekamo s navikom i da jedni druge motivišemo. Pridruži se:",
+    storyTitle: "Slika za story i status",
+    storyHint:
+      "Za Instagram story ili WhatsApp status. Link se pritom kopira, pa ga dodaj kao naljepnicu „Link”.",
+    storyShare: "Podijeli sliku",
+    storySave: "Preuzmi sliku",
+    storyNote: "Link je kopiran. Dodaj ga na story kao naljepnicu „Link”.",
+    storyAlt: "Slika za dijeljenje: mlađak s brojem dana do ramazana",
+    storyLine: "Učimo Kur’an svaki dan, da ramazan dočekamo s navikom.",
 
     ranking: "Rang-lista",
     periodLabel: "Prikaz",
@@ -129,7 +139,9 @@ export const texts = {
     rules1:
       "Cilj je da ramazan 2027. dočekamo s navikom svakodnevnog učenja Kur’ana. Prvi dan posta je 8. februara 2027. Upisuje se od 1. januara, mjesec po mjesec, i nastavlja se u ramazanu i poslije njega. Dan i mjesec računaju se po vremenu u Beču.",
     rules2:
-      "Upisuješ stranice koje tog dana pročitaš: od 1 do 604 po unosu, najviše 604 dnevno. Možeš upisati više puta i poništiti posljednji današnji unos. Jedna hatma ima 604 stranice.",
+      "Upisuješ koliko stranica tog dana proučiš. Možeš upisati više puta i poništiti posljednji današnji unos.",
+    rulesPages:
+      "Važan je samo broj stranica. Ne moraš učiti redom niti završiti hatmu: iste stranice možeš učiti više puta, pa se i jedna stranica proučena deset puta broji kao deset.",
     rules3:
       "Dnevna pobjeda: u ponoć pobjedu dobija svako ko tog dana ima najviše stranica. Dan bez unosa nema pobjednika.",
     rules4:
@@ -169,8 +181,8 @@ export const texts = {
     error_login_required: "Prvo se prijavi.",
     error_already_set: "Email i lozinka su već postavljeni.",
     error_not_open: "Unos se otvara 1. januara u ponoć.",
-    error_pages_invalid: "Upiši cijeli broj od 1 do 604.",
-    error_day_limit: "Dnevno možeš upisati najviše 604 stranice.",
+    error_pages_invalid: "Upiši cijeli broj stranica, najmanje 1.",
+    error_day_limit: "To je previše stranica za jedan dan. Provjeri broj.",
     error_entry_changed: "Unos se u međuvremenu promijenio. Pogledaj svoje brojeve.",
     error_bad_request: "Zahtjev nije ispravan. Osvježi stranicu i pokušaj ponovo.",
     error_unavailable: "Usluga trenutno ne radi. Pokušaj za koji trenutak.",
@@ -185,7 +197,7 @@ export const texts = {
     rules: "Regeln",
     heroTitle: "Vorbereitung auf den Ramadan 2027",
     heroText:
-      "Wir lesen jeden Tag Koran, damit wir den Ramadan mit einer festen Gewohnheit beginnen. Trag deine Seiten ein und motiviere die anderen.",
+      "Wir lesen jeden Tag Koran, damit wir den Ramadan mit einer festen Gewohnheit beginnen und einander motivieren. Trag ein, wie viele Seiten du liest: Jede zählt, auch wenn du dieselbe mehrmals liest.",
     statusBefore: "Start am 1. Jänner 2027. Noch {time}.",
     countLabel: {
       one: "Tag bis zum Ramadan",
@@ -219,6 +231,9 @@ export const texts = {
     greetingPlain: "Selam!",
     todayLabel: { one: "Seite heute", few: "Seiten heute", other: "Seiten heute" },
     pagesLabel: "Anzahl gelesener Seiten",
+    pagesPlaceholder: "Seitenzahl",
+    countsNote: "Jede gelesene Seite zählt, auch wenn du dieselbe mehrmals liest.",
+    totalLine: "Gesamt seit 1. Jänner: {pages}",
     quickLabel: "Zur Seitenzahl addieren",
     addButton: "Eintragen",
     addButtonN: "{n} S. eintragen",
@@ -240,12 +255,6 @@ export const texts = {
     gapNext: "Noch {n} S. bis zum nächsten Platz.",
     gapNone: "Trag deine ersten Seiten ein, dann stehst du auf der Liste.",
 
-    hatmaTitle: "{n}. Hatma",
-    hatmaPages: "{pages} von 604 S.",
-    hatmaJuz: "Dschuz {n} von 30",
-    hatmaDone: "Die Hatma ist abgeschlossen, maschallah.",
-    hatmaAria: "Fortschritt der Hatma: {pages} von 604 Seiten",
-
     linkTitle: "E-Mail und Passwort festlegen",
     linkText:
       "Dieses Profil ist nur an diesen Browser gebunden. Leg E-Mail und Passwort fest, damit du dich auf jedem Gerät anmelden kannst.",
@@ -254,11 +263,24 @@ export const texts = {
 
     shareTitle: "Lade andere ein",
     shareHint: "Je mehr wir sind, desto leichter fällt es, jeden Tag den Koran aufzuschlagen.",
-    shareNative: "Teilen",
+    shareNative: "Mehr",
+    shareMail: "E-Mail",
     shareCopy: "Link kopieren",
     shareCopied: "Link kopiert.",
+    shareInstagramNote:
+      "Nachricht mit Link kopiert. Füg sie in eine Instagram-Nachricht ein oder teil das Bild unten als Story.",
     shareText:
       "Vorbereitung auf den Ramadan 2027: Wir lesen jeden Tag Koran, damit wir den Ramadan mit einer festen Gewohnheit beginnen. Mach mit:",
+    shareTextCount:
+      "Noch {n} {label}! Wir lesen jeden Tag Koran, damit wir ihn mit einer festen Gewohnheit beginnen und einander motivieren. Mach mit:",
+    storyTitle: "Bild für Story und Status",
+    storyHint:
+      "Für die Instagram-Story oder den WhatsApp-Status. Der Link wird dabei kopiert: Füg ihn als Link-Sticker hinzu.",
+    storyShare: "Bild teilen",
+    storySave: "Bild speichern",
+    storyNote: "Link kopiert. Füg ihn in der Story als Link-Sticker hinzu.",
+    storyAlt: "Bild zum Teilen: Mondsichel mit der Zahl der Tage bis zum Ramadan",
+    storyLine: "Wir lesen jeden Tag Koran, damit wir den Ramadan mit einer festen Gewohnheit beginnen.",
 
     ranking: "Rangliste",
     periodLabel: "Zeitraum",
@@ -310,7 +332,9 @@ export const texts = {
     rules1:
       "Ziel ist, den Ramadan 2027 mit der Gewohnheit zu beginnen, jeden Tag Koran zu lesen. Der erste Fastentag ist der 8. Februar 2027. Eingetragen wird seit 1. Jänner, Monat für Monat, auch im Ramadan und danach. Tag und Monat zählen nach Wiener Zeit.",
     rules2:
-      "Du trägst die Seiten ein, die du an dem Tag liest: 1 bis 604 pro Eintrag, höchstens 604 am Tag. Du kannst mehrmals eintragen und den letzten Eintrag von heute löschen. Eine Hatma hat 604 Seiten.",
+      "Du trägst ein, wie viele Seiten du an dem Tag liest. Du kannst mehrmals eintragen und den letzten Eintrag von heute löschen.",
+    rulesPages:
+      "Es zählt nur die Zahl der Seiten. Du musst nicht der Reihe nach lesen und keine Hatma abschließen: Du kannst dieselben Seiten mehrmals lesen, und eine Seite, die du zehnmal liest, zählt als zehn.",
     rules3:
       "Tagessieg: Um Mitternacht bekommen alle einen Sieg, die an dem Tag die meisten Seiten haben. Ein Tag ohne Eintrag bringt keinen Sieg.",
     rules4:
@@ -350,8 +374,8 @@ export const texts = {
     error_login_required: "Melde dich zuerst an.",
     error_already_set: "E-Mail und Passwort sind schon festgelegt.",
     error_not_open: "Eintragen kannst du ab 1. Jänner um Mitternacht.",
-    error_pages_invalid: "Gib eine ganze Zahl von 1 bis 604 ein.",
-    error_day_limit: "Du kannst höchstens 604 Seiten am Tag eintragen.",
+    error_pages_invalid: "Gib eine ganze Seitenzahl ein, mindestens 1.",
+    error_day_limit: "Das sind zu viele Seiten für einen Tag. Prüf die Zahl.",
     error_entry_changed: "Der Eintrag hat sich inzwischen geändert. Sieh dir deine Zahlen an.",
     error_bad_request: "Die Anfrage ist ungültig. Lade die Seite neu und versuch es noch einmal.",
     error_unavailable: "Der Dienst ist gerade nicht erreichbar. Versuch es gleich noch einmal.",
