@@ -3,8 +3,12 @@ import { rateLimit } from "express-rate-limit";
 import pg from "pg";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { ARCHIVE, PAGES, START, clock, minuteOfDay, months, period } from "./competition.js";
+import {
+  ARCHIVE, EID, PAGES, RAMADAN, START, addDays, clock, minuteOfDay, months, period,
+} from "./competition.js";
+import { texts } from "./public/i18n.js";
 import { simulate } from "./simulated.js";
 
 const hash = (s) => createHash("sha256").update(s).digest("hex");
@@ -187,6 +191,30 @@ export async function createApp(
     res.set("Cache-Control", "no-store");
     next();
   });
+  // Stranica nosi naslov, opis i sliku za pregled linka u porukama. Link s
+  // ?lang=de daje njemački pregled.
+  const page = await readFile(new URL("./public/index.html", import.meta.url), "utf8");
+  const escape = (text) =>
+    text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  app.get(["/", "/index.html"], (req, res) => {
+    const asked = typeof req.query.lang === "string" && Object.hasOwn(texts, req.query.lang);
+    const lang = asked ? req.query.lang : "bs";
+    const host = req.get("host") ?? "";
+    const values = {
+      lang,
+      title: texts[lang].title,
+      description: asked
+        ? texts[lang].ogDescription
+        : texts.bs.ogDescription + " " + texts.de.ogDescription,
+      origin: /^[a-z0-9.:-]+$/i.test(host) ? req.protocol + "://" + host : "",
+      ramadan: RAMADAN,
+      eid: EID,
+    };
+    res
+      .set("Cache-Control", "no-cache")
+      .type("html")
+      .send(page.replace(/\{\{(\w+)\}\}/g, (_, key) => escape(values[key] ?? "")));
+  });
   app.use(
     express.static(new URL("./public/", import.meta.url).pathname, {
       setHeaders: (res, path) =>
@@ -360,6 +388,17 @@ export async function createApp(
          WHERE person=$1 AND date BETWEEN $2::date AND $3::date GROUP BY 1`,
         [me.id, shown.from, shown.to],
       );
+      // Svi dani od početka: niz zaredom i put do ramazana.
+      const { rows: since } = await db.query(
+        `SELECT to_char(date, 'YYYY-MM-DD') AS key, sum(pages)::int AS pages FROM qt_entries
+         WHERE person=$1 AND date >= $2::date GROUP BY 1`,
+        [me.id, START],
+      );
+      const byDay = new Map(since.map((day) => [day.key, day.pages]));
+      // Niz traje i ako današnji unos još nije upisan.
+      let streak = 0;
+      let day = byDay.has(time.today) ? time.today : addDays(time.today, -1);
+      for (; byDay.has(day); day = addDays(day, -1)) streak++;
       const place = live.place.get(me.id);
       const row = live.list[place];
       // Najbliži veći zbir: koliko treba do sljedećeg mjesta u mjesecu.
@@ -378,6 +417,10 @@ export async function createApp(
         month: row?.total ?? 0,
         wins: row?.wins ?? 0,
         months: monthly.wins.get(me.id) ?? 0,
+        streak,
+        prep: Object.fromEntries(
+          since.filter((day) => day.key < RAMADAN).map((day) => [day.key, day.pages]),
+        ),
         rank: row ? live.ranks[place] : null,
         of: live.list.length,
         above,
@@ -396,6 +439,7 @@ export async function createApp(
     res.json({
       ...time,
       months: own?.archived ? [ARCHIVE.id, ...months(time)] : months(time),
+      prep: { from: START, ramadan: RAMADAN, eid: EID },
       period: shown,
       rows,
       mine,

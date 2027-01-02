@@ -2,9 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { get } from "node:http";
 import { PGlite } from "@electric-sql/pglite";
 import { createApp } from "./server.js";
-import { clock, lastDay, minuteOfDay, months, period } from "./competition.js";
+import {
+  EID, RAMADAN, addDays, clock, lastDay, minuteOfDay, months, period,
+} from "./competition.js";
 import { plan } from "./simulated.js";
 import { texts } from "./public/i18n.js";
 
@@ -79,6 +82,7 @@ async function start(
     await db.close();
   });
   client.simulate = app.locals.simulate;
+  client.port = server.address().port;
   return client;
   function client(token) {
     const headers = { "Content-Type": "application/json" };
@@ -171,6 +175,75 @@ test("both languages have the same texts and cover every label in the page", asy
     assert.ok(key in texts.bs, "missing text: " + key);
   // Stara zajednička brojka više ne postoji.
   assert.ok(!/zajedni[čc]k\w* hatm/i.test(html + script + JSON.stringify(texts)));
+});
+
+test("the link preview names the Ramadan preparation in the language of the link", async (t) => {
+  const client = await start(t);
+  const guest = client();
+  const page = async (path) => (await guest.asset(path)).text();
+  const meta = (html, name) =>
+    html.match(new RegExp('<meta property="og:' + name + '" content="([^"]*)"'))?.[1];
+  const plain = await page("/");
+  assert.ok(!plain.includes("{{"));
+  assert.match(plain, /<html lang="bs" data-ramadan="2027-02-08" data-eid="2027-03-09">/);
+  assert.equal(meta(plain, "title"), texts.bs.title);
+  // Bez odabranog jezika opis je na oba.
+  assert.ok(meta(plain, "description").includes("Ramadan"));
+  assert.ok(meta(plain, "description").includes("ramazana"));
+  assert.match(meta(plain, "image"), /^http:\/\/127\.0\.0\.1:\d+\/og\.png$/);
+  const german = await page("/?lang=de");
+  assert.match(german, /<html lang="de"/);
+  assert.match(german, /<title>Vorbereitung auf den Ramadan 2027<\/title>/);
+  assert.equal(meta(german, "description"), texts.de.ogDescription);
+  assert.equal(await page("/?lang=xx"), plain);
+  assert.equal(await page("/index.html"), plain);
+  const image = await guest.asset("/og.png");
+  assert.equal(image.headers.get("content-type"), "image/png");
+  assert.ok((await image.arrayBuffer()).byteLength > 10000);
+  // Adresa slike prati ime hosta iz zahtjeva, ali ono ne smije otvoriti put u stranicu.
+  const as = (host) =>
+    new Promise((resolve) =>
+      get({ host: "127.0.0.1", port: client.port, path: "/", headers: { Host: host } }, (res) => {
+        let body = "";
+        res.on("data", (chunk) => (body += chunk)).on("end", () => resolve(body));
+      }),
+    );
+  assert.equal(meta(await as("ramazan.example"), "image"), "http://ramazan.example/og.png");
+  const forged = await as('x"><script>');
+  assert.equal(meta(forged, "image"), "/og.png");
+  assert.ok(!forged.includes('"><script>'));
+});
+
+test("the path to Ramadan: days read before the first fast, and the streak of days", async (t) => {
+  assert.equal(addDays("2027-01-31", 1), "2027-02-01");
+  assert.equal(addDays("2027-03-01", -1), "2027-02-28");
+  assert.equal(addDays(RAMADAN, 29), EID);
+  let now = "2027-01-03T12:00Z";
+  const client = await start(t, { now: () => new Date(now) });
+  const { ana } = await people(client, ["ana"]);
+  const guestState = await client().get("/api/state");
+  assert.deepEqual(guestState.prep, { from: "2027-01-01", ramadan: RAMADAN, eid: EID });
+  assert.equal((await ana.get("/api/state")).me.streak, 0);
+  await ana.post("/api/entries", { pages: 4 });
+  now = "2027-01-04T12:00Z";
+  await ana.post("/api/entries", { pages: 2 });
+  await ana.post("/api/entries", { pages: 3 });
+  let me = (await ana.get("/api/state")).me;
+  assert.equal(me.streak, 2);
+  assert.deepEqual(me.prep, { "2027-01-03": 4, "2027-01-04": 5 });
+  // Sutradan niz još traje dok se dan ne završi bez unosa.
+  now = "2027-01-05T08:00Z";
+  assert.equal((await ana.get("/api/state")).me.streak, 2);
+  now = "2027-01-06T08:00Z";
+  assert.equal((await ana.get("/api/state")).me.streak, 0);
+  // Put završava dan prije ramazana; niz ide dalje.
+  now = "2027-02-07T12:00Z";
+  await ana.post("/api/entries", { pages: 1 });
+  now = "2027-02-08T12:00Z";
+  await ana.post("/api/entries", { pages: 6 });
+  me = (await ana.get("/api/state?period=2027-01")).me;
+  assert.equal(me.streak, 2);
+  assert.deepEqual(me.prep, { "2027-01-03": 4, "2027-01-04": 5, "2027-02-07": 1 });
 });
 
 test("registration and login use an email and a password, without activation", async (t) => {

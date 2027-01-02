@@ -1,13 +1,20 @@
 <!doctype html>
-<html lang="bs">
+<html lang="{{lang}}" data-ramadan="{{ramadan}}" data-eid="{{eid}}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b6b50" />
-  <meta name="description" content="Takmičenje u učenju Kur’ana. Wettbewerb im Koranlesen." />
-  <meta property="og:title" content="Nur" />
-  <meta property="og:description" content="Takmičenje u učenju Kur’ana. Wettbewerb im Koranlesen." />
-  <title>Nur</title>
+  <meta name="description" content="{{description}}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Ramazan 2027" />
+  <meta property="og:title" content="{{title}}" />
+  <meta property="og:description" content="{{description}}" />
+  <meta property="og:url" content="{{origin}}/" />
+  <meta property="og:image" content="{{origin}}/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <title>{{title}}</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="fonts/vollkorn-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -24,16 +31,21 @@
     </symbol>
   </svg>
 
-  <!-- Prvi ekran: izbor jezika, prije svega ostalog. -->
+  <!-- Prvi ekran: šta je ovo i izbor jezika, prije svega ostalog. -->
   <section id="gate" aria-labelledby="gateTitle" hidden>
+    <h1 id="gateTitle">
+      <span lang="bs">Priprema za ramazan 2027</span>
+      <span lang="de">Vorbereitung auf den Ramadan 2027</span>
+    </h1>
+    <!-- Mlađak: u njegovom krilu stoji broj dana do ramazana. -->
     <div class="medallion">
-      <svg id="gateRose" class="rose" viewBox="-60 -60 120 120" aria-hidden="true"></svg>
-      <h1 id="gateTitle">
-        <span class="arabic" lang="ar" dir="rtl" aria-hidden="true">نور</span>
-        <span class="latin">Nur</span>
-      </h1>
+      <svg class="hilal" viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="lit" cx="106" cy="106" r="88" />
+        <circle class="dark" cx="88" cy="90" r="75" />
+      </svg>
+      <b id="gateNumber"></b>
     </div>
-    <p class="ask"><span lang="bs">Odaberi jezik</span><span lang="de">Sprache wählen</span></p>
+    <p id="gateCount"><span id="gateCountBs" lang="bs"></span><span id="gateCountDe" lang="de"></span></p>
     <div class="choice">
       <button data-lang="bs" lang="bs">Bosanski</button>
       <button data-lang="de" lang="de">Deutsch</button>
@@ -43,8 +55,9 @@
   <div id="app" hidden>
     <header>
       <div class="brand">
-        <span class="arabic" lang="ar" dir="rtl" aria-hidden="true">نور</span>
-        <span>Nur</span>
+        <span class="arabic" lang="ar" dir="rtl" aria-hidden="true">رمضان</span>
+        <span aria-hidden="true">2027</span>
+        <span class="sr" data-i18n="brand"></span>
       </div>
       <nav>
         <div id="lang" class="switch small" role="group" data-i18n-aria-label="language">
@@ -59,10 +72,14 @@
       <p id="error" role="alert"></p>
       <div class="columns">
         <div class="side">
-          <section id="intro" hidden>
+          <section id="intro" class="card" hidden>
             <h1 data-i18n="heroTitle"></h1>
-            <p data-i18n="heroText"></p>
-            <p id="status" class="status"></p>
+            <p class="lead" data-i18n="heroText"></p>
+            <p class="count" id="until"><b id="untilNumber"></b><span id="untilLabel"></span></p>
+            <p id="status"></p>
+            <ol id="pathGuest" class="path" role="img"></ol>
+            <p class="caption" data-i18n="pathGuest"></p>
+            <p id="together"></p>
           </section>
 
           <section id="guest" class="panel" hidden>
@@ -95,10 +112,11 @@
           </section>
 
           <section id="member" hidden>
-            <div class="today">
+            <div class="today card">
               <div class="greet">
                 <h1 id="welcome"></h1>
                 <p id="dateLine"></p>
+                <p id="untilLine"></p>
               </div>
               <div class="hatma">
                 <svg id="rose" class="rose" viewBox="-60 -60 120 120" role="img"></svg>
@@ -107,6 +125,8 @@
                 <p id="hatmaJuz"></p>
               </div>
               <p class="count"><b id="myToday">0</b><span id="myTodayLabel"></span></p>
+              <ol id="pathMine" class="path" role="img"></ol>
+              <p class="caption" id="pathNote"></p>
               <p id="nudge"></p>
               <form id="add">
                 <div id="quick" role="group" data-i18n-aria-label="quickLabel">
@@ -129,10 +149,10 @@
             </div>
 
             <dl id="stats">
+              <div><dt data-i18n="statStreak"></dt><dd id="myStreak"></dd></div>
               <div><dt data-i18n="statMonth"></dt><dd id="myMonth"></dd></div>
               <div><dt data-i18n="statRank"></dt><dd id="myRank"></dd></div>
               <div><dt data-i18n="statWins"></dt><dd id="myWins"></dd></div>
-              <div><dt data-i18n="statMonths"></dt><dd id="myMonths"></dd></div>
             </dl>
             <p id="gap"></p>
 
@@ -155,6 +175,18 @@
               <span id="login-name"></span>
               <button id="logout" class="link" data-i18n="logout"></button>
             </p>
+          </section>
+
+          <section id="share" class="panel" aria-labelledby="shareTitle">
+            <h2 id="shareTitle" data-i18n="shareTitle"></h2>
+            <p class="hint" data-i18n="shareHint"></p>
+            <div class="sharing">
+              <button id="shareNative" class="primary" data-i18n="shareNative" hidden></button>
+              <a id="shareWhatsapp" class="quiet" target="_blank" rel="noopener">WhatsApp</a>
+              <a id="shareViber" class="quiet" hidden>Viber</a>
+              <a id="shareFacebook" class="quiet" target="_blank" rel="noopener">Facebook</a>
+              <button id="shareCopy" class="quiet" data-i18n="shareCopy"></button>
+            </div>
           </section>
         </div>
 
