@@ -78,6 +78,10 @@ export const texts = {
     consentIntro:
       "Stranica je sada javna, pa za tvoj nalog treba tvoj pristanak. Ako ne želiš, odjavi se; nalog možeš i obrisati.",
     consentYes: "Pristajem",
+    consentNew:
+      "Za novi nalog treba tvoj pristanak. Ako ne želiš, odustani: nalog se ne otvara i ništa se ne čuva.",
+    googleButton: "Nastavi preko Googlea",
+    or: "ili",
     imprint: "Impressum",
     privacy: "Privatnost",
     installTitle: "Aplikacija na telefonu",
@@ -197,6 +201,7 @@ export const texts = {
     error_password_same: "Lozinka ne smije biti ista kao email.",
     error_email_taken: "Ovaj email već ima nalog. Odaberi Prijava.",
     error_login_failed: "Pogrešan email ili lozinka.",
+    error_google_failed: "Prijava preko Googlea nije uspjela. Pokušaj ponovo.",
     error_session_invalid: "Prijava više ne vrijedi. Prijavi se ponovo.",
     error_login_required: "Prvo se prijavi.",
     error_consent_required: "Za nalog treba tvoj pristanak. Označi kućicu iznad dugmeta.",
@@ -293,6 +298,10 @@ export const texts = {
     consentIntro:
       "Die Seite ist jetzt öffentlich, deshalb braucht dein Konto deine Einwilligung. Wenn du das nicht möchtest, melde dich ab; du kannst das Konto auch löschen.",
     consentYes: "Ich willige ein",
+    consentNew:
+      "Für ein neues Konto braucht es deine Einwilligung. Wenn du das nicht möchtest, brich ab: Es wird kein Konto angelegt und nichts gespeichert.",
+    googleButton: "Weiter mit Google",
+    or: "oder",
     imprint: "Impressum",
     privacy: "Datenschutz",
     installTitle: "App auf dem Handy",
@@ -412,6 +421,7 @@ export const texts = {
     error_password_same: "Das Passwort darf nicht gleich der E-Mail sein.",
     error_email_taken: "Für diese E-Mail gibt es schon ein Konto. Wähl Anmelden.",
     error_login_failed: "E-Mail oder Passwort ist falsch.",
+    error_google_failed: "Die Anmeldung mit Google hat nicht geklappt. Versuch es noch einmal.",
     error_session_invalid: "Die Anmeldung gilt nicht mehr. Melde dich noch einmal an.",
     error_login_required: "Melde dich zuerst an.",
     error_consent_required: "Für ein Konto braucht es deine Einwilligung. Setz das Häkchen über der Schaltfläche.",

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { get } from "node:http";
 import { PGlite } from "@electric-sql/pglite";
@@ -10,6 +10,7 @@ import {
 } from "./competition.js";
 import { texts } from "./public/i18n.js";
 import { OPERATOR, legalLanguages, legalPage, legalText } from "./legal.js";
+import { googleKeys, googleSignIn } from "./google.js";
 
 const at = (s) => clock(new Date(s + "Z"));
 
@@ -72,9 +73,9 @@ const email = (name) => name + "@example.com";
 
 async function start(
   t,
-  { db = new PGlite(), now = () => new Date("2027-01-01T12:00Z") } = {},
+  { db = new PGlite(), now = () => new Date("2027-01-01T12:00Z"), google } = {},
 ) {
-  const app = await createApp(db, now);
+  const app = await createApp(db, now, { google });
   const server = app.listen(0);
   const origin = "http://127.0.0.1:" + server.address().port;
   t.after(async () => {
@@ -192,7 +193,10 @@ test("the link preview names the Ramadan preparation in the language of the link
     html.match(new RegExp('<meta property="og:' + name + '" content="([^"]*)"'))?.[1];
   const plain = await page("/");
   assert.ok(!plain.includes("{{"));
-  assert.match(plain, /<html lang="bs" data-ramadan="2027-02-08" data-eid="2027-03-09">/);
+  assert.match(
+    plain,
+    /<html lang="bs" data-ramadan="2027-02-08" data-eid="2027-03-09" data-google="">/,
+  );
   assert.equal(meta(plain, "title"), texts.bs.title);
   // Bez odabranog jezika opis je na oba.
   assert.ok(meta(plain, "description").includes("Ramadan"));
@@ -824,4 +828,179 @@ test("the page can be added to the home screen as an app, in the language of the
   assert.match(worker.headers.get("content-type"), /javascript/);
   assert.equal(worker.headers.get("cache-control"), "no-cache");
   assert.ok((await worker.text()).includes('url.pathname.startsWith("/api/")'));
+});
+
+// Googleova potvrda prijave, potpisana ključem iz testa umjesto Googleovim.
+const CLIENT = "test-client.apps.googleusercontent.com";
+const NONCE = "0123456789abcdef0123456789abcdef";
+const googleTime = Date.parse("2027-01-01T12:00:00Z");
+const googleKey = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const googleJwk = { ...googleKey.publicKey.export({ format: "jwk" }), kid: "test-key" };
+const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+function googleToken(claims = {}, { key = googleKey.privateKey, header = {} } = {}) {
+  const data =
+    part({ alg: "RS256", kid: "test-key", typ: "JWT", ...header }) +
+    "." +
+    part({
+      iss: "https://accounts.google.com",
+      aud: CLIENT,
+      sub: "1234567890",
+      email: email("google"),
+      email_verified: true,
+      nonce: NONCE,
+      iat: googleTime / 1000 - 5,
+      exp: googleTime / 1000 + 3600,
+      ...claims,
+    });
+  return data + "." + sign("RSA-SHA256", Buffer.from(data), key).toString("base64url");
+}
+const testGoogle = () =>
+  googleSignIn({
+    clientId: CLIENT,
+    keys: async (kid) => (kid === "test-key" ? googleJwk : undefined),
+    clock: () => googleTime,
+  });
+
+test("Google sign-in: a confirmed email opens an account only with consent, then logs in without a password", async (t) => {
+  const client = await start(t, { google: testGoogle() });
+  const guest = client();
+  const proof = (claims) => ({ credential: googleToken(claims), nonce: NONCE });
+  assert.ok((await (await guest.asset("/")).text()).includes(`data-google="${CLIENT}"`));
+  const { alma } = await people(client, ["alma"]);
+  await alma.post("/api/entries", { pages: 7 });
+
+  // Novi email: bez pristanka se ne otvara nalog, i to nije neuspjela prijava.
+  const first = proof({ jti: "a" });
+  assert.deepEqual(await guest.post("/api/google", first), { consent: "required" });
+  assert.deepEqual(await guest.post("/api/google", { ...first, consent: "yes" }), {
+    consent: "required",
+  });
+  assert.equal((await guest.get("/api/state")).people, 1);
+  const { token } = await guest.post("/api/google", { ...first, consent: true });
+  const me = (await client(token).get("/api/state")).me;
+  assert.deepEqual(
+    [me.login, me.hasLogin, me.consent, me.total],
+    [email("google"), false, true, 0],
+  );
+  assert.equal((await guest.get("/api/state")).people, 2);
+  // Ista potvrda ne otvara drugu prijavu.
+  assert.equal((await guest.post("/api/google", { ...first, consent: true }, 401)).error, "google_failed");
+
+  // Sljedeći put ulazi u isti nalog, bez pitanja o pristanku i bez lozinke.
+  await client(token).post("/api/entries", { pages: 3 });
+  const again = await guest.post("/api/google", proof({ jti: "b", email: "Google@Example.com" }));
+  assert.equal((await client(again.token).get("/api/state")).me.total, 3);
+  assert.equal((await guest.get("/api/state")).people, 2);
+  await guest.post("/api/login", { email: email("google"), password: "" }, 401);
+  await guest.post("/api/login", { email: email("google"), password }, 401);
+  // Takav nalog ne može sebi zadati drugi email; briše se bez lozinke.
+  const other = { email: email("other"), password };
+  assert.equal((await client(token).post("/api/credentials", other, 409)).error, "already_set");
+  assert.deepEqual(await client(token).delete("/api/account", {}), { ok: true });
+  await client(again.token).get("/api/state", 401);
+  assert.equal((await guest.get("/api/state")).people, 1);
+
+  // Nalog otvoren lozinkom: isti email preko Googlea ulazi u njega.
+  const linked = await guest.post("/api/google", proof({ jti: "c", email: email("alma") }));
+  const same = (await client(linked.token).get("/api/state")).me;
+  assert.deepEqual([same.login, same.hasLogin, same.total], [email("alma"), true, 7]);
+  assert.equal((await guest.get("/api/state")).people, 1);
+});
+
+test("Google sign-in is off without a client id, and says so when Google cannot be reached", async (t) => {
+  const off = (await start(t))();
+  assert.ok((await (await off.asset("/")).text()).includes('data-google=""'));
+  await off.post("/api/google", { credential: googleToken(), nonce: NONCE, consent: true }, 404);
+  assert.equal((await off.get("/api/state")).people, 0);
+
+  const down = googleSignIn({
+    clientId: CLIENT,
+    keys: googleKeys({ fetcher: async () => ({ ok: false, status: 500 }), clock: () => googleTime }),
+    clock: () => googleTime,
+  });
+  const guest = (await start(t, { google: down }))();
+  const body = { credential: googleToken(), nonce: NONCE, consent: true };
+  assert.equal((await guest.post("/api/google", body, 503)).error, "unavailable");
+  assert.equal((await guest.get("/api/state")).people, 0);
+});
+
+test("a Google proof counts only if Google signed it for this site and this attempt, and it has not expired", async () => {
+  const { verify } = testGoogle();
+  const good = await verify(googleToken({ email: " Google@Example.COM " }), NONCE);
+  assert.equal(good.email, email("google"));
+  // Potrošena potvrda više ne vrijedi; nepotrošena vrijedi dok ne istekne.
+  const once = googleToken({ jti: "once" });
+  assert.equal((await verify(once, NONCE)).spend(), true);
+  await assert.rejects(verify(once, NONCE), /google token/);
+  assert.equal((await verify(googleToken({ iss: "accounts.google.com" }), NONCE)).email, email("google"));
+
+  const stranger = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey;
+  const [head, body, signature] = googleToken().split(".");
+  const refused = {
+    "signed by someone else": googleToken({}, { key: stranger }),
+    "another key id": googleToken({}, { header: { kid: "other" } }),
+    "no key id": googleToken({}, { header: { kid: undefined } }),
+    "unsigned": part({ alg: "none", kid: "test-key" }) + "." + body + ".",
+    "another algorithm": googleToken({}, { header: { alg: "HS256" } }),
+    "changed after signing": head + "." + part({ aud: CLIENT, email: email("x") }) + "." + signature,
+    "issued to another site": googleToken({ aud: "other.apps.googleusercontent.com" }),
+    "issued to several sites": googleToken({ aud: [CLIENT, "other"] }),
+    "issued by someone else": googleToken({ iss: "https://accounts.example.com" }),
+    "expired": googleToken({ exp: googleTime / 1000 }),
+    "no expiry": googleToken({ exp: undefined }),
+    "from the future": googleToken({ iat: googleTime / 1000 + 600 }),
+    "another attempt": googleToken({ nonce: "f".repeat(32) }),
+    "no attempt mark": googleToken({ nonce: undefined }),
+    "email not confirmed": googleToken({ email_verified: false }),
+    "email confirmation as text": googleToken({ email_verified: "true" }),
+    "no email": googleToken({ email: undefined }),
+    "not an email": googleToken({ email: "google" }),
+    "not a token": "abc",
+    "two parts": head + "." + body,
+    "too long": googleToken({ pad: "x".repeat(4000) }),
+  };
+  for (const [why, token] of Object.entries(refused))
+    await assert.rejects(verify(token, NONCE), /google token/, why);
+  for (const nonce of [undefined, "", "short", 5, NONCE.slice(1)])
+    await assert.rejects(verify(googleToken(), nonce), /google token/, String(nonce));
+  await assert.rejects(verify(undefined, NONCE), /google token/);
+});
+
+test("Google's keys are fetched rarely: kept as long as Google says, reloaded for a new key at most once a minute", async () => {
+  let time = 1_000_000;
+  let calls = 0;
+  let answer = { keys: [googleJwk], age: 100 };
+  const keys = googleKeys({
+    clock: () => time,
+    fetcher: async (url) => {
+      calls++;
+      assert.equal(url, "https://www.googleapis.com/oauth2/v3/certs");
+      if (!answer) throw new Error("offline");
+      return {
+        ok: true,
+        headers: new Headers({ "cache-control": `public, max-age=${answer.age}` }),
+        json: async () => ({ keys: answer.keys }),
+      };
+    },
+  });
+  assert.equal((await keys("test-key")).kid, "test-key");
+  assert.equal((await keys("test-key")).kid, "test-key");
+  assert.equal(calls, 1);
+  // Nepoznat ključ ne pokreće novo učitavanje prije isteka minute.
+  assert.equal(await keys("new-key"), undefined);
+  assert.equal(calls, 1);
+  time += 60_000;
+  answer = { keys: [googleJwk, { ...googleJwk, kid: "new-key" }], age: 100 };
+  assert.equal((await keys("new-key")).kid, "new-key");
+  assert.equal(calls, 2);
+  // Nakon isteka roka lista se učita ponovo; bez mreže vrijede stari ključevi.
+  time += 100_000;
+  answer = null;
+  assert.equal((await keys("test-key")).kid, "test-key");
+  assert.equal(calls, 3);
+  assert.equal((await keys("test-key")).kid, "test-key");
+  assert.equal(calls, 3);
+  // Bez ijednog ključa prijava nije moguća, i to se kaže.
+  const none = googleKeys({ clock: () => time, fetcher: async () => ({ ok: false, status: 503 }) });
+  await assert.rejects(none("test-key"), (error) => error.unavailable === true);
 });
