@@ -339,12 +339,12 @@ test("the ranking shows numbers only: no names, emails or ids of others", async 
   assert.deepEqual(empty.rows[2], [0, 0, 0, 0]);
   assert.deepEqual(
     [empty.me.rank, empty.me.of, empty.me.above, empty.me.todayTop],
-    [null, 2, 30, 50],
+    [null, 3, 30, 50],
   );
   const mine = (await ana.get("/api/state")).me;
   assert.deepEqual(
     [mine.login, mine.rank, mine.of, mine.above, mine.today, mine.month],
-    [email("ana"), 2, 2, 50, 30, 30],
+    [email("ana"), 2, 3, 50, 30, 30],
   );
   assert.equal(JSON.stringify(await client().get("/api/state")).includes('"me":null'), true);
 });
@@ -528,6 +528,7 @@ test("the old competition is archived: kept, hidden from the new ranking", async
   const archive = await legacy.get("/api/state?period=2026-12");
   assert.equal(archive.period.kind, "archive");
   assert.deepEqual(archive.rows, [[144, 0, 2, 0], [91, 0, 1, 0]]);
+  assert.equal(archive.people, 2);
   assert.equal(archive.mine, 0);
   assert.deepEqual(archive.record, { pages: 75, date: "2026-12-26", holders: 1, mine: false });
   assert.deepEqual(archive.me.won, ["2026-12-15", "2026-12-29"]);
@@ -614,6 +615,36 @@ test("the list holds real people only: invented readers of an earlier version ar
   for (const file of ["competition.js", "public/app.js", "public/i18n.js", "public/index.html"])
     assert.ok(!/simulat/i.test(await source(file)), file);
   await assert.rejects(source("simulated.js"), { code: "ENOENT" });
+});
+
+test("participants are everyone registered, also before their first entry", async (t) => {
+  let date = new Date("2027-01-05T12:00Z");
+  const client = await start(t, { now: () => date });
+  const join = async (name) =>
+    client((await client().post("/api/join", { email: email(name), password })).token);
+  assert.equal((await client().get("/api/state")).people, 0);
+
+  // Registracija se vidi odmah, i gostu, iako još niko ništa nije upisao.
+  const ana = await join("ana");
+  let guest = await client().get("/api/state");
+  assert.deepEqual([guest.people, guest.rows], [1, []]);
+  let state = await ana.get("/api/state");
+  assert.deepEqual([state.people, state.rows, state.me.rank], [1, [[0, 0, 0, 0]], null]);
+
+  // Lista i dalje pokazuje samo one s upisom; mjesto se računa među svima.
+  const ben = await join("ben");
+  await join("cem");
+  await ben.post("/api/entries", { pages: 4 });
+  guest = await client().get("/api/state");
+  assert.deepEqual([guest.people, guest.rows], [3, [[4, 4, 0, 0]]]);
+  state = await ben.get("/api/state?period=all");
+  assert.deepEqual([state.people, state.me.rank, state.me.of], [3, 1, 3]);
+
+  // Novi mjesec: svi registrovani su i dalje učesnici, a završeni mjesec broji one koji su upisivali.
+  date = new Date("2027-02-03T12:00Z");
+  guest = await client().get("/api/state");
+  assert.deepEqual([guest.people, guest.rows], [3, []]);
+  assert.equal((await client().get("/api/state?period=2027-01")).people, 1);
 });
 
 test("the year closes on 1 January: the title of the year goes to the most pages", async (t) => {

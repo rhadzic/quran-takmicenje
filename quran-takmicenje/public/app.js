@@ -419,8 +419,9 @@ function renderRanking(s) {
   const active = s.rows.filter((row) => row[0] > 0);
   const includesToday =
     s.phase === "active" && s.period.from <= s.today && s.today <= s.period.to;
-  $("overview").hidden = !active.length;
-  $("ovPeople").textContent = number.format(active.length);
+  // Učesnici su svi registrovani, i oni koji još ništa nisu upisali.
+  $("overview").hidden = !s.people;
+  $("ovPeople").textContent = number.format(s.people);
   $("ovTodayBox").hidden = !includesToday;
   $("ovToday").textContent = number.format(active.reduce((sum, row) => sum + row[1], 0));
   $("board").hidden = !active.length;

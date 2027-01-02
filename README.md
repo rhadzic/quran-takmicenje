@@ -29,6 +29,7 @@ Aplikacija u kojoj učesnici svaki dan upisuju proučene stranice Kur’ana, da 
 
 - Registracija i prijava idu preko emaila i lozinke. Email se ne potvrđuje i služi kao korisničko ime, pa se isti nalog koristi na svakom uređaju.
 - Lozinka se ne može vratiti, jer aplikacija ne šalje poruke.
+- „Učesnici” su svi registrovani, i oni koji još ništa nisu upisali. Lista pokazuje one s upisom. Završeni mjesec i arhiva broje one koji su tada upisivali.
 - Rang-lista je anonimna. Odgovor servera sadrži samo brojeve: svoj red vidiš kao „Ti”, a ostali su „Anonimni korisnik”. Email i ime drugih učesnika nikad ne izlaze iz baze.
 - Preglednik čuva `nurToken` i odabrani jezik u `localStorage`. Baza čuva SHA-256 sažetak tokena i scrypt sažetak lozinke s nasumičnom soli.
 
