@@ -453,13 +453,11 @@ label,
 .hint,
 .note,
 #session,
-footer,
 #legend {
   font-size: 14px;
 }
 .hint,
 .note,
-footer,
 #empty,
 #legend {
   color: var(--muted);
@@ -571,7 +569,6 @@ footer,
 #stats div,
 #session,
 #story,
-footer,
 #link {
   border-top: 1px solid var(--line);
   padding-top: 16px;
@@ -764,8 +761,8 @@ canvas {
   flex-wrap: wrap;
   margin-top: 12px;
 }
-footer {
-  margin: 48px 0 24px;
+.columns {
+  margin-bottom: 48px;
 }
 dialog {
   width: min(540px, 94%);
@@ -826,4 +823,18 @@ dialog button {
   #lang button {
     min-width: 40px;
   }
+}
+
+/* Vollkorn inače crta stare cifre, u kojima 1 liči na slovo I. Skraćeni zapis
+   font vraća cifre na staro, pa se prave cifre traže ovdje, poslije njega. */
+h1,
+h2,
+h3,
+.brand,
+#gateTitle [lang="de"],
+#gateNumber,
+.count b,
+#stats dd,
+#overview dd {
+  font-variant-numeric: lining-nums tabular-nums;
 }

@@ -666,7 +666,11 @@ $("more").onclick = () => {
   expanded = !expanded;
   renderRows();
 };
-$("rules").onclick = () => $("rulesDialog").showModal();
+$("rules").onclick = () => {
+  $("rulesDialog").showModal();
+  // Fokus ide na dugme na dnu; tekst ipak počinje od naslova.
+  $("rulesDialog").scrollTop = 0;
+};
 
 // ---------- Dijeljenje ----------
 

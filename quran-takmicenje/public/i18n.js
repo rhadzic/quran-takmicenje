@@ -131,8 +131,6 @@ export const texts = {
     yearLabel: "Godina {year}.",
     unit: "str.",
 
-    footer:
-      "Dan i mjesec računaju se po vremenu u Beču. Lista se osvježava svakih 30 sekundi.",
     rulesTitle: "Pravila",
     rules1:
       "Cilj je da ramazan 2027. dočekamo s navikom svakodnevnog učenja Kur’ana. Prvi dan posta je 8. februara 2027. Upisuje se od 1. januara, mjesec po mjesec, i nastavlja se u ramazanu i poslije njega. Dan i mjesec računaju se po vremenu u Beču.",
@@ -322,8 +320,6 @@ export const texts = {
     yearLabel: "Jahr {year}",
     unit: "S.",
 
-    footer:
-      "Tag und Monat zählen nach Wiener Zeit. Die Liste wird alle 30 Sekunden aktualisiert.",
     rulesTitle: "Regeln",
     rules1:
       "Ziel ist, den Ramadan 2027 mit der Gewohnheit zu beginnen, jeden Tag Koran zu lesen. Der erste Fastentag ist der 8. Februar 2027. Eingetragen wird seit 1. Jänner, Monat für Monat, auch im Ramadan und danach. Tag und Monat zählen nach Wiener Zeit.",
